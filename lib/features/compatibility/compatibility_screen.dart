@@ -1,22 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants.dart';
+import '../../services/blood_compatibility_service.dart';
 import '../../widgets/blood_type_chip.dart';
 import '../../widgets/primary_button.dart';
-
-class _BloodInfo {
-  final String role;
-  final String desc;
-  final List<String> canGive;
-  final List<String> canReceive;
-
-  const _BloodInfo({
-    required this.role,
-    required this.desc,
-    required this.canGive,
-    required this.canReceive,
-  });
-}
 
 class CompatibilityScreen extends StatefulWidget {
   const CompatibilityScreen({super.key});
@@ -28,62 +15,8 @@ class CompatibilityScreen extends StatefulWidget {
 class _CompatibilityScreenState extends State<CompatibilityScreen> {
   String _selectedType = 'O-';
 
-  // Strongly typed compatibility data mapping
-  final Map<String, _BloodInfo> _compatibilityData = {
-    'O-': const _BloodInfo(
-      role: 'المتبرع العام الشامل',
-      desc: 'أثمن فصيلة في غرف الطوارئ وعمليات الحوادث بأسوان.',
-      canGive: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
-      canReceive: ['O-'],
-    ),
-    'O+': const _BloodInfo(
-      role: 'الفصيلة الأكثر انتشاراً',
-      desc: 'تغذي الغالبية العظمى من المرضى حاملي عامل ريسوس الموجب.',
-      canGive: ['O+', 'A+', 'B+', 'AB+'],
-      canReceive: ['O+', 'O-'],
-    ),
-    'A-': const _BloodInfo(
-      role: 'فصيلة نادرة وعالية الأهمية',
-      desc: 'مطلوبة بانتظام في أقسام الأورام وجراحات القلب.',
-      canGive: ['A+', 'A-', 'AB+', 'AB-'],
-      canReceive: ['A-', 'O-'],
-    ),
-    'A+': const _BloodInfo(
-      role: 'فصيلة شائعة ومؤثرة',
-      desc: 'تغطي حاجة نسبة كبيرة من مرضى الجراحة والباطنة.',
-      canGive: ['A+', 'AB+'],
-      canReceive: ['A+', 'A-', 'O+', 'O-'],
-    ),
-    'B-': const _BloodInfo(
-      role: 'فصيلة عاجلة ونادرة',
-      desc: 'تحتاج لمتابعة مستمرة بمخزون بنوك الدم بأسوان.',
-      canGive: ['B+', 'B-', 'AB+', 'AB-'],
-      canReceive: ['B-', 'O-'],
-    ),
-    'B+': const _BloodInfo(
-      role: 'فصيلة هامة للجراحات',
-      desc: 'تُستخدم بكثرة في عمليات الطوارئ والباطنة.',
-      canGive: ['B+', 'AB+'],
-      canReceive: ['B+', 'B-', 'O+', 'O-'],
-    ),
-    'AB-': const _BloodInfo(
-      role: 'أندر فصيلة دم',
-      desc: 'من أندر الفصائل ويتم التنسيق الفوري لمسجليها عند الطلب.',
-      canGive: ['AB+', 'AB-'],
-      canReceive: ['AB-', 'A-', 'B-', 'O-'],
-    ),
-    'AB+': const _BloodInfo(
-      role: 'المستقبل العام الشامل',
-      desc: 'يمكن لصاحب هذه الفصيلة استقبال الدم من جميع الفصائل الأخرى.',
-      canGive: ['AB+'],
-      canReceive: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
-    ),
-  };
-
   bool _canDonate(String donor, String recipient) {
-    final info = _compatibilityData[donor];
-    if (info == null) return false;
-    return info.canGive.contains(recipient);
+    return BloodCompatibilityService.canDonate(donor, recipient);
   }
 
   @override
@@ -92,7 +25,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
     final isDark = theme.brightness == Brightness.dark;
 
     // Safe lookup with fallback to O-
-    final currentData = _compatibilityData[_selectedType] ?? _compatibilityData['O-']!;
+    final currentData = BloodCompatibilityService.infoFor(_selectedType);
     final canGive = currentData.canGive;
     final canReceive = currentData.canReceive;
 
@@ -265,7 +198,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              currentData.desc,
+                              currentData.description,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
                                 fontSize: 12,
@@ -395,7 +328,8 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
                       icon: Icons.add_alert_rounded,
                       height: 42,
                       onPressed: () {
-                        context.push('/create-request');
+                        final encoded = Uri.encodeComponent(_selectedType);
+                        context.push('/create-request?bloodType=$encoded');
                       },
                     ),
                   ),

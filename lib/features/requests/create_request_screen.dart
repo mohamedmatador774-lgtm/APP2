@@ -50,12 +50,22 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
   final _notesController = TextEditingController();
 
   String? _selectedHospital;
-  String _selectedBloodType = 'O-';
+  late String _selectedBloodType;
   int _unitsCount = 3;
   _UrgencyOption _selectedUrgency = _UrgencyOption.critical;
   bool _isMedicallyConfirmed = true;
   bool _showHospitalError = false;
   bool _showConfirmationError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialBloodType;
+    _selectedBloodType =
+        (initial != null && AppConstants.bloodTypes.contains(initial))
+            ? initial
+            : 'O-';
+  }
 
   static const int _minUnits = 1;
   static const int _maxUnits = 6;

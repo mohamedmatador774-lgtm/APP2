@@ -61,7 +61,8 @@ class _LifeStreamAppState extends State<LifeStreamApp> {
       _donationsProvider = DonationsProvider(deps.donationRepository)..reload();
       _notificationsProvider =
           NotificationsProvider(deps.notificationRepository);
-      _donorsSearchProvider = DonorsSearchProvider(deps.userRepository);
+      _donorsSearchProvider = DonorsSearchProvider(deps.userRepository)
+        ..search(bloodType: 'O-', city: 'أسوان', area: 'كل المناطق');
       _adminProvider = AdminProvider(
         requestRepository: deps.bloodRequestRepository,
         userRepository: deps.userRepository,
