@@ -77,4 +77,19 @@ class AppColors {
   static const Color darkTextPrimary = Color(0xFFE0E0E0);
   static const Color darkTextSecondary = Color(0xFFA0A0A0);
   static const Color darkPrimaryContainer = Color(0xFF3D0B0B);
+
+  // Extended Accent & Surface Tones
+  static const Color heroGradientEnd = Color(0xFFA71414);
+  static const Color softRoseSurface = Color(0xFFFFF1F1);
+  static const Color softRoseSelected = Color(0xFFFFF3F3);
+  static const Color darkRoseAccent = Color(0xFFFFB3AC);
+  static const Color mutedRoseText = Color(0xFF5B403D);
+
+  // Map Canvas Colors
+  static const Color mapLightBg = Color(0xFFF4F1EA);
+  static const Color mapDarkBg = Color(0xFF181A1B);
+  static const Color mapNileLight = Color(0xFFB3D1F2);
+  static const Color mapNileDark = Color(0xFF1E3A5F);
+  static const Color mapRoadLight = Color(0xFFE5DFC5);
+  static const Color mapRoadDark = Color(0xFF2C2C2C);
 }

@@ -1,25 +1,109 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'core/router.dart';
 import 'core/theme.dart';
 import 'core/theme_provider.dart';
-import 'core/router.dart';
-import 'services/mock_data_service.dart';
+import 'data/local/app_dependencies.dart';
+import 'providers/admin_provider.dart';
+import 'providers/auth_provider.dart';
+import 'providers/donations_provider.dart';
+import 'providers/donors_search_provider.dart';
+import 'providers/hospitals_provider.dart';
+import 'providers/notifications_provider.dart';
+import 'providers/requests_provider.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const LifeStreamApp());
+  final deps = await AppDependencies.create();
+  runApp(LifeStreamApp(dependencies: deps));
 }
 
-class LifeStreamApp extends StatelessWidget {
-  const LifeStreamApp({super.key});
+class LifeStreamApp extends StatefulWidget {
+  final AppDependencies? dependencies;
+
+  const LifeStreamApp({super.key, this.dependencies});
+
+  @override
+  State<LifeStreamApp> createState() => _LifeStreamAppState();
+}
+
+class _LifeStreamAppState extends State<LifeStreamApp> {
+  late final ThemeProvider _themeProvider;
+  AuthProvider? _authProvider;
+  HospitalsProvider? _hospitalsProvider;
+  RequestsProvider? _requestsProvider;
+  DonationsProvider? _donationsProvider;
+  NotificationsProvider? _notificationsProvider;
+  DonorsSearchProvider? _donorsSearchProvider;
+  AdminProvider? _adminProvider;
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    final deps = widget.dependencies;
+    _themeProvider = ThemeProvider(deps?.settingsRepository);
+
+    if (deps != null) {
+      _authProvider = AuthProvider(
+        authRepository: deps.authRepository,
+        userRepository: deps.userRepository,
+        settingsRepository: deps.settingsRepository,
+      )..restoreSession();
+      _hospitalsProvider = HospitalsProvider(deps.hospitalRepository)..reload();
+      _requestsProvider =
+          RequestsProvider(deps.bloodRequestRepository)..reload();
+      _donationsProvider = DonationsProvider(deps.donationRepository)..reload();
+      _notificationsProvider =
+          NotificationsProvider(deps.notificationRepository);
+      _donorsSearchProvider = DonorsSearchProvider(deps.userRepository)
+        ..search(bloodType: 'O-', city: 'أسوان', area: 'كل المناطق');
+      _adminProvider = AdminProvider(
+        requestRepository: deps.bloodRequestRepository,
+        userRepository: deps.userRepository,
+        hospitalRepository: deps.hospitalRepository,
+        notificationRepository: deps.notificationRepository,
+      );
+    }
+
+    _router = createAppRouter(authProvider: _authProvider);
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    _themeProvider.dispose();
+    _authProvider?.dispose();
+    _hospitalsProvider?.dispose();
+    _requestsProvider?.dispose();
+    _donationsProvider?.dispose();
+    _notificationsProvider?.dispose();
+    _donorsSearchProvider?.dispose();
+    _adminProvider?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => MockDataService()),
+        ChangeNotifierProvider.value(value: _themeProvider),
+        if (_authProvider != null)
+          ChangeNotifierProvider.value(value: _authProvider!),
+        if (_hospitalsProvider != null)
+          ChangeNotifierProvider.value(value: _hospitalsProvider!),
+        if (_requestsProvider != null)
+          ChangeNotifierProvider.value(value: _requestsProvider!),
+        if (_donationsProvider != null)
+          ChangeNotifierProvider.value(value: _donationsProvider!),
+        if (_notificationsProvider != null)
+          ChangeNotifierProvider.value(value: _notificationsProvider!),
+        if (_donorsSearchProvider != null)
+          ChangeNotifierProvider.value(value: _donorsSearchProvider!),
+        if (_adminProvider != null)
+          ChangeNotifierProvider.value(value: _adminProvider!),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {
@@ -38,7 +122,7 @@ class LifeStreamApp extends StatelessWidget {
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: themeProvider.themeMode,
-            routerConfig: appRouter,
+            routerConfig: _router,
           );
         },
       ),

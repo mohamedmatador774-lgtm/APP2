@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../core/constants.dart';
-import '../models/donor_model.dart';
+import '../models/user_model.dart';
 import 'blood_type_chip.dart';
 import 'outlined_app_button.dart';
 
 class DonorCard extends StatelessWidget {
-  final DonorModel donor;
+  final UserModel donor;
   final VoidCallback? onContactPressed;
   final VoidCallback? onTap;
 
@@ -20,6 +20,9 @@ class DonorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final place = donor.area.isNotEmpty
+        ? '${donor.city}، ${donor.area}'
+        : donor.city;
 
     return Card(
       elevation: 0,
@@ -40,15 +43,14 @@ class DonorCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  // Avatar with availability dot indicator
                   Stack(
                     children: [
                       CircleAvatar(
                         radius: 24,
                         backgroundColor: AppColors.primaryContainer,
                         child: Text(
-                          donor.name.isNotEmpty ? donor.name.substring(0, 1) : 'م',
-                          style: theme.textTheme.titleMedium?.copyWith(
+                          donor.abbreviatedName,
+                          style: theme.textTheme.labelLarge?.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w700,
                           ),
@@ -61,10 +63,14 @@ class DonorCard extends StatelessWidget {
                           width: 12,
                           height: 12,
                           decoration: BoxDecoration(
-                            color: donor.isAvailable ? AppColors.success : AppColors.textDisabled,
+                            color: donor.isAvailable
+                                ? AppColors.success
+                                : AppColors.textDisabled,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: isDark ? AppColors.darkSurface : AppColors.surface,
+                              color: isDark
+                                  ? AppColors.darkSurface
+                                  : AppColors.surface,
                               width: 2,
                             ),
                           ),
@@ -73,7 +79,6 @@ class DonorCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(width: 12),
-                  // Donor Info
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,7 +87,7 @@ class DonorCard extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                donor.name,
+                                'المتبرع: ${donor.abbreviatedName}',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -99,29 +104,13 @@ class DonorCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${donor.city}، ${donor.neighborhood} • يبعد ${donor.distanceKm} كم',
+                          '$place • يبعد ${donor.distanceKm} كم',
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.textSecondary,
                             fontSize: 13,
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.speed_rounded,
-                              size: 14,
-                              color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'معدل الاستجابة: ${donor.responseRatePercentage}%',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: AppColors.success,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
                         ),
                       ],
                     ),
@@ -129,10 +118,9 @@ class DonorCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              // Contact button
               OutlinedAppButton(
-                text: 'تواصل مع المتبرع',
-                icon: Icons.phone_rounded,
+                text: 'طلب تبرع',
+                icon: Icons.send_rounded,
                 height: 40,
                 onPressed: onContactPressed,
               ),

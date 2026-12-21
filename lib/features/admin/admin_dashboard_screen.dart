@@ -1,196 +1,94 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-const Color _primary = Color(0xFFAF101A);
-const Color _background = Color(0xFFFCF9F8);
-const Color _surface = Colors.white;
-const Color _text = Color(0xFF1B1C1C);
-const Color _muted = Color(0xFF757575);
-const Color _border = Color(0xFFE8E2E1);
-const Color _green = Color(0xFF11651D);
-const Color _redLight = Color(0xFFFFDAD6);
-
-// بيانات طلب الاستغاثة
-class EmergencyRequest {
-  final String hospital;
-  final String department;
-  final String distance;
-  final String bloodType;
-  final String quantity;
-  final String reason;
-
-  const EmergencyRequest({
-    required this.hospital,
-    required this.department,
-    required this.distance,
-    required this.bloodType,
-    required this.quantity,
-    required this.reason,
-  });
-}
-
-// بيانات طلب اعتماد الكادر
-class VerificationRequest {
-  final String name;
-  final String license;
-  final String job;
-  final String hospital;
-
-  const VerificationRequest({
-    required this.name,
-    required this.license,
-    required this.job,
-    required this.hospital,
-  });
-}
-
-// بيانات فصيلة الدم
-class BloodStock {
-  final String type;
-  final String quantity;
-  final bool isLow;
-
-  const BloodStock({
-    required this.type,
-    required this.quantity,
-    this.isLow = false,
-  });
-}
-
-// بيانات مخزون المستشفى
-class HospitalInventory {
-  final String name;
-  final String location;
-  final String status;
-  final Color statusColor;
-  final List<BloodStock> bloodStocks;
-
-  const HospitalInventory({
-    required this.name,
-    required this.location,
-    required this.status,
-    required this.statusColor,
-    required this.bloodStocks,
-  });
-}
+import 'package:provider/provider.dart';
+import '../../core/constants.dart';
+import '../../core/state/view_state.dart';
+import '../../models/blood_request_model.dart';
+import '../../models/hospital_model.dart';
+import '../../models/user_model.dart';
+import '../../providers/admin_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/notifications_provider.dart';
+import '../../providers/requests_provider.dart';
+import '../../services/export_service.dart';
+import '../../widgets/empty_view.dart';
+import '../../widgets/error_view.dart';
+import '../../widgets/loading_view.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
 
   @override
-  State<AdminDashboardScreen> createState() =>
-      _AdminDashboardScreenState();
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  // قائمة طلبات الاستغاثة
-  final List<EmergencyRequest> _emergencyRequests = [
-    const EmergencyRequest(
-      hospital: 'مستشفى كوم أمبو المركزي',
-      department: 'قسم الطوارئ والجراحة',
-      distance: '42 كم من أسوان',
-      bloodType: 'A+',
-      quantity: '4 أكياس كرات دم حمراء',
-      reason: 'حادث تصادم - نزيف حاد',
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<AdminProvider?>()?.reload();
+    });
+  }
 
-  // قائمة طلبات اعتماد الكوادر
-  final List<VerificationRequest> _verificationRequests = [
-    const VerificationRequest(
-      name: 'د. هاني سليم عبد الرحيم',
-      license: 'نقابة الأطباء #84102',
-      job: 'نائب جراحة العظام',
-      hospital: 'مستشفى دراو المركزي',
-    ),
-    const VerificationRequest(
-      name: 'د. أحمد محمد حسن',
-      license: 'نقابة الأطباء #84115',
-      job: 'أخصائي تحاليل طبية',
-      hospital: 'مستشفى أسوان الجامعي',
-    ),
-  ];
-
-  // بيانات مخزون المستشفيات
-  final List<HospitalInventory> _hospitals = [
-    const HospitalInventory(
-      name: 'مستشفى أسوان الجامعي',
-      location: 'بنك الدم الرئيسي • مدينة أسوان الجديدة',
-      status: 'مستقر (78%)',
-      statusColor: _green,
-      bloodStocks: [
-        BloodStock(type: 'A+', quantity: '38 كيس'),
-        BloodStock(type: 'O+', quantity: '52 كيس'),
-        BloodStock(type: 'B+', quantity: '14 كيس'),
-        BloodStock(type: 'O-', quantity: '2 كيس', isLow: true),
-      ],
-    ),
-    HospitalInventory(
-      name: 'مستشفى الصداقة التخصصي',
-      location: 'حي جنوب • أسوان',
-      status: 'متوسط (51%)',
-      statusColor: const Color(0xFFB56A12),
-      bloodStocks: const [
-        BloodStock(type: 'AB+', quantity: '11 كيس'),
-        BloodStock(type: 'A-', quantity: '6 أكياس'),
-        BloodStock(type: 'B-', quantity: '1 كيس', isLow: true),
-        BloodStock(type: 'O+', quantity: '22 كيس'),
-      ],
-    ),
-    const HospitalInventory(
-      name: 'بنك دم مستشفى الحميات',
-      location: 'طريق السادات • أسوان',
-      status: 'حرج (29%)',
-      statusColor: _primary,
-      bloodStocks: [
-        BloodStock(type: 'A+', quantity: '5 أكياس', isLow: true),
-        BloodStock(type: 'O+', quantity: '8 أكياس'),
-        BloodStock(type: 'B-', quantity: '1 كيس', isLow: true),
-        BloodStock(type: 'O-', quantity: '0 كيس', isLow: true),
-      ],
-    ),
-  ];
-
-  void _showMessage(String message) {
+  void _showMessage(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
+          backgroundColor: isError ? AppColors.error : null,
         ),
       );
   }
 
-  // اعتماد أو رفض طلب الاستغاثة
-  void _handleEmergency(int index, bool approved) {
-    setState(() {
-      _emergencyRequests.removeAt(index);
-    });
+  Future<void> _handleEmergency(
+    BloodRequestModel request,
+    bool approved,
+  ) async {
+    final adminProvider = context.read<AdminProvider?>();
+    final requestsProvider = context.read<RequestsProvider?>();
+    if (adminProvider == null) return;
+
+    final ok = approved
+        ? await adminProvider.approveRequest(request)
+        : await adminProvider.rejectRequest(request);
+    await requestsProvider?.reload();
+    if (!mounted) return;
 
     _showMessage(
-      approved
-          ? 'تم اعتماد طلب الاستغاثة بنجاح'
-          : 'تم رفض طلب الاستغاثة',
+      ok
+          ? (approved
+              ? 'تم اعتماد طلب الاستغاثة وبث الإشعارات للمتبرعين'
+              : 'تم رفض طلب الاستغاثة وإخطار مُنشئه')
+          : (adminProvider.errorMessage ?? 'تعذر تنفيذ العملية'),
+      isError: !ok,
     );
   }
 
-  // اعتماد أو رفض طلب الكادر
-  void _handleVerification(int index, bool approved) {
-    setState(() {
-      _verificationRequests.removeAt(index);
-    });
+  Future<void> _handleVerification(UserModel user, bool approved) async {
+    final adminProvider = context.read<AdminProvider?>();
+    if (adminProvider == null) return;
+
+    final ok = approved
+        ? await adminProvider.approveStaff(user)
+        : await adminProvider.rejectStaff(user);
+    if (!mounted) return;
 
     _showMessage(
-      approved
-          ? 'تم اعتماد طلب الكادر بنجاح'
-          : 'تم رفض طلب الكادر',
+      ok
+          ? (approved
+              ? 'تم توثيق وتفعيل صلاحيات ${user.name}'
+              : 'تم رفض طلب اعتماد ${user.name}')
+          : (adminProvider.errorMessage ?? 'تعذر تنفيذ العملية'),
+      isError: !ok,
     );
   }
 
-  // Dialog تأكيد بث تنبيه الطوارئ
   Future<void> _confirmEmergencyBroadcast() async {
+    final theme = Theme.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -198,11 +96,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: _primary),
-              SizedBox(width: 8),
-              Expanded(child: Text('تأكيد بث تنبيه الطوارئ')),
+              Icon(
+                Icons.warning_amber_rounded,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('تأكيد بث تنبيه الطوارئ')),
             ],
           ),
           content: const Text(
@@ -213,9 +114,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('إلغاء'),
             ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: _primary,
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(110, 42),
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('تأكيد البث'),
@@ -225,94 +126,284 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       },
     );
 
-    if (!mounted) return;
+    if (confirmed != true || !mounted) return;
 
-    if (confirmed == true) {
-      _showMessage('تم تأكيد بث التنبيه تجريبيًا');
-    }
+    final adminProvider = context.read<AdminProvider?>();
+    if (adminProvider == null) return;
+
+    final sentCount = await adminProvider.broadcastEmergencyAlert(
+      title: 'تنبيه طوارئ عام ببنوك دم أسوان',
+      body:
+          'نداء عاجل من الإدارة المركزية: توجد حاجة فورية للتبرع بالدم في بنوك الدم الإقليمية بأسوان.',
+    );
+
+    if (!mounted) return;
+    _showMessage('تم بث التنبيه العام بنجاح إلى $sentCount متبرع');
+  }
+
+  Future<void> _openExportReportSheet(AdminProvider admin) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final isDark = theme.brightness == Brightness.dark;
+        bool exportingPdf = false;
+        bool exportingCsv = false;
+
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurface : AppColors.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color:
+                              isDark ? AppColors.darkBorder : AppColors.border,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'تصدير تقرير التبرعات والمخزون الشهري',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'اختر صيغة التقرير لحفظه أو مشاركته مباشرة من البيانات الحالية:',
+                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: exportingPdf || exportingCsv
+                          ? null
+                          : () async {
+                              setModalState(() => exportingPdf = true);
+                              try {
+                                await ExportService.exportAdminPdf(
+                                  totalDonors: admin.totalDonorsCount,
+                                  activeRequestsCount: admin.activeRequestsCount,
+                                  pendingRequestsCount:
+                                      admin.pendingRequests.length,
+                                  hospitals: admin.hospitals,
+                                );
+                                if (sheetContext.mounted) {
+                                  Navigator.pop(sheetContext);
+                                }
+                              } catch (_) {
+                                setModalState(() => exportingPdf = false);
+                                if (mounted) {
+                                  _showMessage(
+                                    'تعذر إنشاء ملف PDF، حاول مرة أخرى',
+                                    isError: true,
+                                  );
+                                }
+                              }
+                            },
+                      icon: exportingPdf
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.picture_as_pdf_rounded),
+                      label: const Text('تصدير ومشاركة تقرير PDF'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: exportingPdf || exportingCsv
+                          ? null
+                          : () async {
+                              setModalState(() => exportingCsv = true);
+                              try {
+                                await ExportService.exportAdminCsv(
+                                  totalDonors: admin.totalDonorsCount,
+                                  activeRequestsCount: admin.activeRequestsCount,
+                                  pendingRequestsCount:
+                                      admin.pendingRequests.length,
+                                  hospitals: admin.hospitals,
+                                  activeRequests: admin.activeRequests,
+                                );
+                                if (sheetContext.mounted) {
+                                  Navigator.pop(sheetContext);
+                                }
+                              } catch (_) {
+                                setModalState(() => exportingCsv = false);
+                                if (mounted) {
+                                  _showMessage(
+                                    'تعذر إنشاء ملف Excel، حاول مرة أخرى',
+                                    isError: true,
+                                  );
+                                }
+                              }
+                            },
+                      icon: exportingCsv
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.table_chart_outlined),
+                      label: const Text('تصدير ومشاركة جدول Excel (CSV)'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: _background,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _header(),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1050),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _pageTitle(),
-                          const SizedBox(height: 16),
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final authProvider = context.watch<AuthProvider?>();
+    final adminProvider = context.watch<AdminProvider?>();
+    final notificationsProvider = context.watch<NotificationsProvider?>();
 
-                          _statsSection(),
-                          const SizedBox(height: 26),
+    if (authProvider != null && !authProvider.isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('لوحة تحكم الإدارة')),
+        body: EmptyView(
+          icon: Icons.lock_outline_rounded,
+          title: 'هذه الصفحة مخصصة لحسابات الإدارة فقط',
+          actionLabel: 'العودة للرئيسية',
+          onAction: () => context.go('/home'),
+        ),
+      );
+    }
 
-                          _sectionTitle(
-                            'طلبات الاستغاثة بانتظار الاعتماد',
-                            trailing:
-                                '${_emergencyRequests.length} طلب فوري',
-                            alert: true,
+    final status = adminProvider?.status ?? ViewStatus.loading;
+    final pendingRequests =
+        adminProvider?.pendingRequests ?? const <BloodRequestModel>[];
+    final pendingStaff = adminProvider?.pendingStaff ?? const <UserModel>[];
+    final hospitals = adminProvider?.hospitals ?? const <HospitalModel>[];
+    final unreadCount = notificationsProvider?.unreadCount ?? 0;
+
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _header(theme, isDark, unreadCount),
+            Expanded(
+              child: status == ViewStatus.loading
+                  ? const LoadingView(
+                      message: 'جاري تحميل مؤشرات لوحة التحكم...',
+                    )
+                  : status == ViewStatus.error
+                      ? ErrorView(
+                          message: adminProvider?.errorMessage ??
+                              'تعذر تحميل بيانات لوحة التحكم',
+                          onRetry: () => adminProvider?.reload(),
+                        )
+                      : RefreshIndicator(
+                          color: theme.colorScheme.primary,
+                          onRefresh: () async {
+                            await adminProvider.reload();
+                          },
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 1050),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _pageTitle(theme),
+                                    const SizedBox(height: 16),
+                                    _statsSection(theme, adminProvider!),
+                                    const SizedBox(height: 26),
+                                    _sectionTitle(
+                                      theme,
+                                      'طلبات الاستغاثة بانتظار الاعتماد',
+                                      trailing:
+                                          '${pendingRequests.length} طلب فوري',
+                                      alert: true,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _emergencySection(
+                                      theme,
+                                      isDark,
+                                      pendingRequests,
+                                    ),
+                                    const SizedBox(height: 26),
+                                    _sectionTitle(
+                                      theme,
+                                      'طلبات اعتماد الكوادر والمراكز',
+                                      trailing:
+                                          '${pendingStaff.length} بانتظار المراجعة',
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _verificationSection(theme, pendingStaff),
+                                    const SizedBox(height: 26),
+                                    _sectionTitle(
+                                      theme,
+                                      'حالة مخزون بنوك دم المحافظة',
+                                      trailing: '${hospitals.length} مراكز',
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _inventorySection(
+                                      theme,
+                                      isDark,
+                                      hospitals,
+                                    ),
+                                    const SizedBox(height: 26),
+                                    _sectionTitle(
+                                      theme,
+                                      'إجراءات الإدارة السريعة',
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _quickActions(theme, adminProvider),
+                                    const SizedBox(height: 20),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 12),
-                          _emergencySection(),
-
-                          const SizedBox(height: 26),
-
-                          _sectionTitle(
-                            'طلبات اعتماد الكوادر والمراكز',
-                            trailing:
-                                '${_verificationRequests.length} بانتظار المراجعة',
-                          ),
-                          const SizedBox(height: 12),
-                          _verificationSection(),
-
-                          const SizedBox(height: 26),
-
-                          _sectionTitle(
-                            'حالة مخزون بنوك دم المحافظة',
-                            trailing: 'عرض تفصيلي',
-                          ),
-                          const SizedBox(height: 12),
-                          _inventorySection(),
-
-                          const SizedBox(height: 26),
-
-                          _sectionTitle('إجراءات الإدارة السريعة'),
-                          const SizedBox(height: 12),
-                          _quickActions(),
-
-                          const SizedBox(height: 20),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              _bottomNavigation(),
-            ],
-          ),
+                        ),
+            ),
+            _bottomNavigation(theme),
+          ],
         ),
       ),
     );
   }
 
-  // Header
-  Widget _header() {
+  Widget _header(ThemeData theme, bool isDark, int unreadCount) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-      decoration: const BoxDecoration(
-        color: _surface,
-        border: Border(bottom: BorderSide(color: _border)),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outline),
+        ),
       ),
       child: Row(
         children: [
@@ -320,91 +411,107 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: _redLight,
+              color: theme.colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.favorite,
-              color: _primary,
+              color: theme.colorScheme.primary,
               size: 26,
             ),
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'نبض الحياة - أسوان',
-                  style: TextStyle(
-                    fontSize: 17,
+                  AppConstants.appNameArabic,
+                  style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: _text,
                   ),
                 ),
-                SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
-                  'لوحة تحكم الإدارة',
-                  style: TextStyle(fontSize: 12, color: _muted),
+                  'لوحة تحكم الإدارة المركزية',
+                  style: theme.textTheme.labelSmall,
                 ),
               ],
             ),
           ),
           IconButton(
             onPressed: () => context.push('/notifications'),
-            icon: const Icon(
-              Icons.notifications_none_rounded,
-              color: _text,
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  Icons.notifications_none_rounded,
+                  color: theme.colorScheme.onSurface,
+                ),
+                if (unreadCount > 0)
+                  PositionedDirectional(
+                    end: 0,
+                    top: 0,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          const CircleAvatar(
-            radius: 19,
-            backgroundColor: _redLight,
-            child: Icon(Icons.person, color: _primary),
+          InkWell(
+            onTap: () => context.go('/profile'),
+            borderRadius: BorderRadius.circular(20),
+            child: CircleAvatar(
+              radius: 19,
+              backgroundColor: theme.colorScheme.primaryContainer,
+              child: Icon(
+                Icons.person,
+                color: theme.colorScheme.primary,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  // Page title
-  Widget _pageTitle() {
+  Widget _pageTitle(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'لوحة التحكم والمتابعة الميدانية',
-          style: TextStyle(
-            color: _primary,
-            fontSize: 13,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.primary,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 5),
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'مؤشرات بنوك الدم بأسوان',
-                style: TextStyle(
-                  fontSize: 21,
+                style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: _text,
                 ),
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 9,
-                vertical: 6,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0EDED),
+                color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Text(
-                'تحديث: منذ 3 دقائق',
-                style: TextStyle(fontSize: 10, color: _muted),
+              child: Text(
+                'بيانات حية',
+                style: theme.textTheme.labelSmall,
               ),
             ),
           ],
@@ -413,8 +520,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // Statistics cards
-  Widget _statsSection() {
+  Widget _statsSection(ThemeData theme, AdminProvider admin) {
+    final lowTypes = admin.lowStockBloodTypes;
+    final lowValue = lowTypes.isEmpty ? 'مستقر' : lowTypes.take(2).join('   ');
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 700;
@@ -429,41 +538,49 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             SizedBox(
               width: cardWidth,
               child: _statCard(
+                theme,
                 title: 'المتبرعون المسجلون',
-                value: '3,420',
-                subtitle: '+12% نمو هذا الشهر',
+                value: '${admin.totalDonorsCount}',
+                subtitle: 'حساب متبرع نشط',
                 icon: Icons.groups_outlined,
-                color: _green,
+                color: AppColors.success,
               ),
             ),
             SizedBox(
               width: cardWidth,
               child: _statCard(
+                theme,
                 title: 'استغاثات نشطة',
-                value: '04',
-                subtitle: 'حالات حرجة',
+                value: admin.activeRequestsCount.toString().padLeft(2, '0'),
+                subtitle: '${admin.pendingRequests.length} بانتظار الاعتماد',
                 icon: Icons.emergency_outlined,
-                color: _primary,
+                color: theme.colorScheme.primary,
               ),
             ),
             SizedBox(
               width: cardWidth,
               child: _statCard(
+                theme,
                 title: 'عجز فصائل حرج',
-                value: 'O-   B-',
-                subtitle: 'تنبيه بنقص حاد بالرصيد',
+                value: lowValue,
+                subtitle: lowTypes.isEmpty
+                    ? 'الرصيد العام مستقر'
+                    : 'تنبيه بنقص الرصيد',
                 icon: Icons.bloodtype_outlined,
-                color: _primary,
+                color: lowTypes.isEmpty
+                    ? AppColors.success
+                    : theme.colorScheme.primary,
               ),
             ),
             SizedBox(
               width: cardWidth,
               child: _statCard(
+                theme,
                 title: 'المنظومة الطبية',
-                value: '12',
+                value: '${admin.hospitalsCount}',
                 subtitle: 'مستشفى ومركز معتمد',
                 icon: Icons.local_hospital_outlined,
-                color: _green,
+                color: AppColors.success,
               ),
             ),
           ],
@@ -472,7 +589,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _statCard({
+  Widget _statCard(
+    ThemeData theme, {
     required String title,
     required String value,
     required String subtitle,
@@ -482,7 +600,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Container(
       constraints: const BoxConstraints(minHeight: 145),
       padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(theme),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -491,9 +609,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: _muted,
+                  style: theme.textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -501,7 +617,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.09),
+                  color: color.withAlpha(24),
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(icon, color: color, size: 21),
@@ -509,19 +625,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ],
           ),
           const SizedBox(height: 15),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.w800,
-              color: color == _primary ? _primary : _text,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: color == theme.colorScheme.primary
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurface,
+              ),
             ),
           ),
           const SizedBox(height: 5),
           Text(
             subtitle,
-            style: TextStyle(
-              fontSize: 10,
+            style: theme.textTheme.labelSmall?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,
             ),
@@ -531,8 +650,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // Section title
   Widget _sectionTitle(
+    ThemeData theme,
     String title, {
     String? trailing,
     bool alert = false,
@@ -543,8 +662,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Container(
             width: 9,
             height: 9,
-            decoration: const BoxDecoration(
-              color: _primary,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary,
               shape: BoxShape.circle,
             ),
           ),
@@ -553,30 +672,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              fontSize: 16,
+            style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
-              color: _text,
             ),
           ),
         ),
         if (trailing != null)
           Text(
             trailing,
-            style: TextStyle(
-              fontSize: 11,
+            style: theme.textTheme.labelSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: alert ? _primary : _muted,
+              color: alert
+                  ? theme.colorScheme.primary
+                  : theme.textTheme.bodyMedium?.color,
             ),
           ),
       ],
     );
   }
 
-  // Emergency requests list and empty state
-  Widget _emergencySection() {
-    if (_emergencyRequests.isEmpty) {
+  Widget _emergencySection(
+    ThemeData theme,
+    bool isDark,
+    List<BloodRequestModel> requests,
+  ) {
+    if (requests.isEmpty) {
       return _emptyState(
+        theme,
         icon: Icons.check_circle_outline,
         message: 'لا توجد طلبات استغاثة بانتظار الاعتماد',
       );
@@ -585,31 +707,29 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return ListView.separated(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: _emergencyRequests.length,
+      itemCount: requests.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        return _emergencyCard(_emergencyRequests[index], index);
-      },
+      itemBuilder: (context, index) =>
+          _emergencyCard(theme, isDark, requests[index]),
     );
   }
 
-  // Emergency request card
-  Widget _emergencyCard(EmergencyRequest request, int index) {
+  Widget _emergencyCard(
+    ThemeData theme,
+    bool isDark,
+    BloodRequestModel request,
+  ) {
     return Container(
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: _border),
-      ),
+      decoration: _cardDecoration(theme),
       child: IntrinsicHeight(
         child: Row(
           children: [
             Container(
               width: 5,
-              decoration: const BoxDecoration(
-                color: _primary,
-                borderRadius: BorderRadius.horizontal(
-                  right: Radius.circular(13),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary,
+                borderRadius: const BorderRadiusDirectional.horizontal(
+                  start: Radius.circular(13),
                 ),
               ),
             ),
@@ -625,29 +745,29 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          request.hospital,
-                          style: const TextStyle(
-                            fontSize: 16,
+                          request.hospitalName,
+                          style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: _text,
                           ),
                         ),
-                        _tag('حالة حرجة', _redLight, _primary),
+                        _tag(
+                          theme,
+                          request.urgencyLevel,
+                          theme.colorScheme.primaryContainer,
+                          theme.colorScheme.primary,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 7),
                     Text(
-                      '${request.department} • ${request.distance}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: _muted,
-                      ),
+                      '${request.department} • ${request.distanceKm} كم من أسوان',
+                      style: theme.textTheme.labelSmall,
                     ),
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: _background,
+                        color: theme.scaffoldBackgroundColor,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
@@ -658,7 +778,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               vertical: 9,
                             ),
                             decoration: BoxDecoration(
-                              color: _primary,
+                              color: theme.colorScheme.primary,
                               borderRadius: BorderRadius.circular(25),
                             ),
                             child: Text(
@@ -677,20 +797,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'مطلوب: ${request.quantity}',
-                                  style: const TextStyle(
-                                    fontSize: 13,
+                                  'مطلوب: ${request.unitsRequired} أكياس دم',
+                                  style: theme.textTheme.labelLarge?.copyWith(
                                     fontWeight: FontWeight.w700,
-                                    color: _text,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'السبب: ${request.reason}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: _muted,
-                                  ),
+                                  request.notes.isNotEmpty
+                                      ? 'الملاحظات: ${request.notes}'
+                                      : 'المسؤول: ${request.contactName} (${request.contactPhone})',
+                                  style: theme.textTheme.labelSmall,
                                 ),
                               ],
                             ),
@@ -704,17 +821,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       runSpacing: 8,
                       children: [
                         _actionButton(
+                          theme,
                           label: 'اعتماد وبث النداء',
                           icon: Icons.campaign_outlined,
-                          color: _primary,
-                          onPressed: () => _handleEmergency(index, true),
+                          color: theme.colorScheme.primary,
+                          onPressed: () => _handleEmergency(request, true),
                         ),
                         _actionButton(
+                          theme,
                           label: 'رفض الطلب',
                           icon: Icons.close,
-                          color: _primary,
+                          color: theme.colorScheme.primary,
                           outlined: true,
-                          onPressed: () => _handleEmergency(index, false),
+                          onPressed: () => _handleEmergency(request, false),
                         ),
                       ],
                     ),
@@ -728,10 +847,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // Verification requests list and empty state
-  Widget _verificationSection() {
-    if (_verificationRequests.isEmpty) {
+  Widget _verificationSection(ThemeData theme, List<UserModel> staffRequests) {
+    if (staffRequests.isEmpty) {
       return _emptyState(
+        theme,
         icon: Icons.verified_user_outlined,
         message: 'لا توجد طلبات اعتماد بانتظار المراجعة',
       );
@@ -740,19 +859,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return ListView.separated(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: _verificationRequests.length,
+      itemCount: staffRequests.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        return _verificationCard(_verificationRequests[index], index);
-      },
+      itemBuilder: (context, index) =>
+          _verificationCard(theme, staffRequests[index]),
     );
   }
 
-  // Verification card
-  Widget _verificationCard(VerificationRequest request, int index) {
+  Widget _verificationCard(ThemeData theme, UserModel user) {
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(theme),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -762,12 +879,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0EDED),
+                  color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.badge_outlined,
-                  color: _primary,
+                  color: theme.colorScheme.primary,
                   size: 26,
                 ),
               ),
@@ -777,20 +894,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      request.name,
-                      style: const TextStyle(
-                        fontSize: 14,
+                      user.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: _text,
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     Text(
-                      request.license,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: _muted,
-                      ),
+                      user.staffLicense.isNotEmpty
+                          ? user.staffLicense
+                          : user.phone,
+                      style: theme.textTheme.labelSmall,
                     ),
                   ],
                 ),
@@ -799,35 +913,37 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            '${request.job} • ${request.hospital}',
-            style: const TextStyle(fontSize: 12, color: _muted),
+            '${user.staffTitle.isNotEmpty ? user.staffTitle : 'كادر طبي'} • ${user.staffHospital.isNotEmpty ? user.staffHospital : user.city}',
+            style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
           ),
           const SizedBox(height: 8),
           const Text(
             'مرفق كارنيه النقابة وترخيص مزاولة المهنة',
             style: TextStyle(
               fontSize: 11,
-              color: _green,
+              color: AppColors.success,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const Divider(height: 24, color: _border),
+          Divider(height: 24, color: theme.colorScheme.outline),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               _actionButton(
+                theme,
                 label: 'توثيق وتفعيل الصلاحيات',
                 icon: Icons.verified_outlined,
-                color: _green,
-                onPressed: () => _handleVerification(index, true),
+                color: AppColors.success,
+                onPressed: () => _handleVerification(user, true),
               ),
               _actionButton(
+                theme,
                 label: 'رفض',
                 icon: Icons.close,
-                color: _primary,
+                color: theme.colorScheme.primary,
                 outlined: true,
-                onPressed: () => _handleVerification(index, false),
+                onPressed: () => _handleVerification(user, false),
               ),
             ],
           ),
@@ -836,31 +952,35 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // Inventory list using ListView.builder
-  Widget _inventorySection() {
+  Widget _inventorySection(
+    ThemeData theme,
+    bool isDark,
+    List<HospitalModel> hospitals,
+  ) {
+    if (hospitals.isEmpty) {
+      return _emptyState(
+        theme,
+        icon: Icons.local_hospital_outlined,
+        message: 'لا توجد بيانات مخزون للمستشفيات',
+      );
+    }
+
     return Container(
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(theme),
       child: ListView.separated(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        itemCount: _hospitals.length,
+        itemCount: hospitals.length,
         separatorBuilder: (_, __) =>
-            const Divider(height: 1, color: _border),
+            Divider(height: 1, color: theme.colorScheme.outline),
         itemBuilder: (context, index) {
-          return HospitalInventoryCard(
-            hospitalName: _hospitals[index].name,
-            location: _hospitals[index].location,
-            status: _hospitals[index].status,
-            statusColor: _hospitals[index].statusColor,
-            bloodStocks: _hospitals[index].bloodStocks,
-          );
+          return HospitalInventoryCard(hospital: hospitals[index]);
         },
       ),
     );
   }
 
-  // Quick actions
-  Widget _quickActions() {
+  Widget _quickActions(ThemeData theme, AdminProvider admin) {
     return Column(
       children: [
         SizedBox(
@@ -868,8 +988,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           child: FilledButton.icon(
             onPressed: _confirmEmergencyBroadcast,
             style: FilledButton.styleFrom(
-              backgroundColor: _primary,
-              foregroundColor: Colors.white,
+              backgroundColor: theme.colorScheme.primary,
+              foregroundColor: theme.colorScheme.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: const StadiumBorder(),
             ),
@@ -885,12 +1005,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
-            onPressed: () {
-              _showMessage('تم تجهيز طلب تصدير التقرير تجريبيًا');
-            },
+            onPressed: () => _openExportReportSheet(admin),
             style: OutlinedButton.styleFrom(
-              foregroundColor: _primary,
-              side: const BorderSide(color: _primary),
+              foregroundColor: theme.colorScheme.primary,
+              side: BorderSide(color: theme.colorScheme.primary),
               padding: const EdgeInsets.symmetric(vertical: 15),
               shape: const StadiumBorder(),
             ),
@@ -906,28 +1024,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // Empty state widget
-  Widget _emptyState({
+  Widget _emptyState(
+    ThemeData theme, {
     required IconData icon,
     required String message,
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 28,
-      ),
-      decoration: _cardDecoration(),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      decoration: _cardDecoration(theme),
       child: Column(
         children: [
-          Icon(icon, size: 42, color: _green),
+          Icon(icon, size: 42, color: AppColors.success),
           const SizedBox(height: 10),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              color: _muted,
+            style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -936,8 +1049,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // Reusable action button
-  Widget _actionButton({
+  Widget _actionButton(
+    ThemeData theme, {
     required String label,
     required IconData icon,
     required Color color,
@@ -947,30 +1060,28 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return OutlinedButton.icon(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        backgroundColor: outlined ? Colors.white : color,
+        backgroundColor: outlined ? theme.colorScheme.surface : color,
         foregroundColor: outlined ? color : Colors.white,
         side: BorderSide(
-          color: outlined ? color.withValues(alpha: 0.5) : color,
+          color: outlined ? color.withAlpha(140) : color,
         ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 12,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         shape: const StadiumBorder(),
       ),
       icon: Icon(icon, size: 17),
       label: Text(
         label,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-        ),
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
       ),
     );
   }
 
-  // Status tag
-  Widget _tag(String label, Color background, Color foreground) {
+  Widget _tag(
+    ThemeData theme,
+    String label,
+    Color background,
+    Color foreground,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
@@ -988,51 +1099,40 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // Bottom navigation
-  Widget _bottomNavigation() {
+  Widget _bottomNavigation(ThemeData theme) {
     final items = [
-      [Icons.home_outlined, 'الرئيسية', '/home'],
-      [Icons.search, 'البحث', '/search'],
-      [Icons.map_outlined, 'الخريطة', '/map'],
-      [Icons.assignment_outlined, 'الطلبات', '/requests'],
-      [Icons.person_outline, 'حسابي', '/profile'],
+      (Icons.home_outlined, 'الرئيسية', '/home'),
+      (Icons.search, 'البحث', '/search'),
+      (Icons.map_outlined, 'الخريطة', '/map'),
+      (Icons.assignment_outlined, 'الطلبات', '/requests'),
+      (Icons.person_outline, 'حسابي', '/profile'),
     ];
 
     return Container(
-      height: 66,
-      decoration: const BoxDecoration(
-        color: _surface,
-        border: Border(top: BorderSide(color: _border)),
+      height: 64,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(top: BorderSide(color: theme.colorScheme.outline)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: items.map((item) {
-          final active = item[1] == 'الطلبات';
-
           return InkWell(
-            onTap: () => context.go(item[2] as String),
+            onTap: () => context.go(item.$3),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 9,
-                vertical: 7,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    item[0] as IconData,
+                    item.$1,
                     size: 22,
-                    color: active ? _primary : _muted,
+                    color: theme.textTheme.bodyMedium?.color,
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    item[1] as String,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: active ? _primary : _muted,
-                      fontWeight:
-                          active ? FontWeight.w800 : FontWeight.w500,
-                    ),
+                    item.$2,
+                    style: theme.textTheme.labelSmall,
                   ),
                 ],
               ),
@@ -1043,34 +1143,40 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  BoxDecoration _cardDecoration() {
+  BoxDecoration _cardDecoration(ThemeData theme) {
     return BoxDecoration(
-      color: _surface,
+      color: theme.colorScheme.surface,
       borderRadius: BorderRadius.circular(13),
-      border: Border.all(color: _border),
+      border: Border.all(color: theme.colorScheme.outline),
     );
   }
 }
 
-// Reusable hospital inventory widget
 class HospitalInventoryCard extends StatelessWidget {
-  final String hospitalName;
-  final String location;
-  final String status;
-  final Color statusColor;
-  final List<BloodStock> bloodStocks;
+  final HospitalModel hospital;
 
   const HospitalInventoryCard({
     super.key,
-    required this.hospitalName,
-    required this.location,
-    required this.status,
-    required this.statusColor,
-    required this.bloodStocks,
+    required this.hospital,
   });
+
+  Color _statusColor(ThemeData theme) {
+    switch (hospital.stockStatus) {
+      case 'مستقر':
+        return AppColors.success;
+      case 'متوسط':
+        return AppColors.warning;
+      default:
+        return theme.colorScheme.primary;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final statusColor = _statusColor(theme);
+    final stockEntries = hospital.stock.entries.take(4).toList();
+
     return Padding(
       padding: const EdgeInsets.all(15),
       child: Column(
@@ -1080,61 +1186,81 @@ class HospitalInventoryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  hospitalName,
-                  style: const TextStyle(
-                    fontSize: 14,
+                  hospital.name,
+                  style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: _text,
+                    fontSize: 14,
                   ),
                 ),
               ),
-              _statusTag(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: statusColor.withAlpha(30),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${hospital.stockStatus} (${hospital.stockPercent}%)',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: statusColor,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 5),
           Text(
-            location,
-            style: const TextStyle(fontSize: 11, color: _muted),
+            hospital.address,
+            style: theme.textTheme.labelSmall,
           ),
           const SizedBox(height: 12),
           Row(
-            children: bloodStocks.map((stock) {
+            children: stockEntries.map((entry) {
+              final isLow = entry.value <= 2;
               return Expanded(
                 child: Container(
-                  margin: const EdgeInsets.only(left: 5),
+                  margin: const EdgeInsetsDirectional.only(end: 5),
                   padding: const EdgeInsets.symmetric(
                     vertical: 9,
                     horizontal: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: stock.isLow
-                        ? const Color(0xFFFFF0EF)
-                        : _background,
+                    color: isLow
+                        ? theme.colorScheme.primaryContainer.withAlpha(110)
+                        : theme.scaffoldBackgroundColor,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: stock.isLow ? _redLight : _border,
+                      color: isLow
+                          ? theme.colorScheme.primary.withAlpha(100)
+                          : theme.colorScheme.outline,
                     ),
                   ),
                   child: Column(
                     children: [
                       Text(
-                        stock.type,
+                        entry.key,
                         textDirection: TextDirection.ltr,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: stock.isLow ? _primary : _text,
+                          color: isLow
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 5),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          stock.quantity,
+                          '${entry.value} كيس',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: stock.isLow ? _primary : _green,
+                            color: isLow
+                                ? theme.colorScheme.primary
+                                : AppColors.success,
                           ),
                         ),
                       ),
@@ -1144,28 +1270,28 @@ class HospitalInventoryCard extends StatelessWidget {
               );
             }).toList(),
           ),
-          if (hospitalName == 'بنك دم مستشفى الحميات') ...[
+          if (hospital.stockPercent <= 30) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(11),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF0EF),
+                color: theme.colorScheme.primaryContainer.withAlpha(120),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.warning_amber,
-                    color: _primary,
+                    color: theme.colorScheme.primary,
                     size: 20,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'بحاجة لسيارة نقل دم تعويضية من البنك الإقليمي المركزي خلال ساعتين',
                       style: TextStyle(
                         fontSize: 11,
-                        color: _primary,
+                        color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1175,27 +1301,6 @@ class HospitalInventoryCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _statusTag() {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 5,
-      ),
-      decoration: BoxDecoration(
-        color: statusColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        status,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          color: statusColor,
-        ),
       ),
     );
   }

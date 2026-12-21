@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
+import '../../core/state/view_state.dart';
+import '../../models/blood_request_model.dart';
 import '../../models/hospital_model.dart';
-import '../../services/mock_data_service.dart';
-import '../../widgets/primary_button.dart';
+import '../../providers/hospitals_provider.dart';
+import '../../providers/notifications_provider.dart';
+import '../../providers/requests_provider.dart';
+import '../../services/external_actions_service.dart';
+import '../../widgets/empty_view.dart';
+import '../../widgets/error_view.dart';
+import '../../widgets/loading_view.dart';
 import '../../widgets/outlined_app_button.dart';
+import '../../widgets/primary_button.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -14,481 +25,856 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  HospitalModel? _selectedHospital;
-  String _selectedFilter = 'الكل';
+  static const LatLng _aswanCenter = LatLng(24.08606, 32.90760);
+  static const LatLng _userDemoLocation = LatLng(24.08500, 32.89850);
+
+  final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final mockService = Provider.of<MockDataService>(context, listen: false);
-    if (_selectedHospital == null && mockService.hospitals.isNotEmpty) {
-      _selectedHospital = mockService.hospitals.first;
-    }
-  }
+  HospitalModel? _selectedHospital;
+  String _selectedFilter = 'الكل';
+  double _currentZoom = 13.0;
+  bool _satelliteMode = false;
+  bool _showInAppRoute = false;
+
+  static const List<String> _filters = [
+    'الكل',
+    'O- (حرجة)',
+    'B-',
+    'A+',
+    'بنك دم 24 ساعة',
+  ];
 
   @override
   void dispose() {
     _searchController.dispose();
+    _mapController.dispose();
     super.dispose();
   }
+
+  List<BloodRequestModel> _activeRequestsForHospital(
+    HospitalModel hospital,
+    List<BloodRequestModel> activeRequests,
+  ) {
+    return activeRequests.where((r) => r.hospitalId == hospital.id).toList();
+  }
+
+  String _markerBadgeLabel(
+    HospitalModel hospital,
+    List<BloodRequestModel> activeForHospital,
+  ) {
+    if (activeForHospital.isNotEmpty) {
+      return activeForHospital.first.bloodType;
+    }
+    if (hospital.urgentBloodTypes.isNotEmpty) {
+      return hospital.urgentBloodTypes.first;
+    }
+    return hospital.has24hBank ? '24س' : 'بنك دم';
+  }
+
+  void _moveMapTo(LatLng target, double zoom) {
+    setState(() => _currentZoom = zoom.clamp(8.0, 18.0));
+    _mapController.move(target, _currentZoom);
+  }
+
+  void _zoomIn() {
+    final center = _mapController.camera.center;
+    _moveMapTo(center, _currentZoom + 1.0);
+  }
+
+  void _zoomOut() {
+    final center = _mapController.camera.center;
+    _moveMapTo(center, _currentZoom - 1.0);
+  }
+
+  void _resetCenter(List<HospitalModel> hospitals) {
+    setState(() {
+      _showInAppRoute = false;
+      if (hospitals.isNotEmpty) {
+        _selectedHospital = hospitals.first;
+      }
+    });
+    _moveMapTo(
+      hospitals.isNotEmpty
+          ? LatLng(hospitals.first.latitude, hospitals.first.longitude)
+          : _aswanCenter,
+      13.2,
+    );
+  }
+
+  String get _tileUrlTemplate => _satelliteMode
+      ? 'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}'
+      : 'https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final mockService = Provider.of<MockDataService>(context);
-    final hospitals = mockService.hospitals;
+    final hospitalsProvider = context.watch<HospitalsProvider?>();
+    final requestsProvider = context.watch<RequestsProvider?>();
+    final notificationsProvider = context.watch<NotificationsProvider?>();
 
-    // Filter hospitals
-    final filteredHospitals = hospitals.where((h) {
+    final hospitals = hospitalsProvider?.hospitals ?? const <HospitalModel>[];
+    final activeRequests =
+        requestsProvider?.activeRequests ?? const <BloodRequestModel>[];
+    final status = hospitalsProvider?.status ?? ViewStatus.data;
+    final unreadCount = notificationsProvider?.unreadCount ?? 0;
+
+    final filteredHospitals = hospitals.where((hospital) {
       final query = _searchController.text.trim();
-      final matchesQuery = query.isEmpty || h.name.contains(query) || h.address.contains(query);
+      final matchesQuery = query.isEmpty ||
+          hospital.name.contains(query) ||
+          hospital.address.contains(query);
+      if (!matchesQuery) return false;
 
-      if (_selectedFilter == 'الكل') return matchesQuery;
-      if (_selectedFilter == 'O- (حرجة)') return matchesQuery && h.urgentBloodTypes.contains('O-');
-      if (_selectedFilter == 'B-') return matchesQuery && h.urgentBloodTypes.contains('B-');
-      if (_selectedFilter == 'A+') return matchesQuery && h.urgentBloodTypes.contains('A+');
-      return matchesQuery;
+      final hospRequests = _activeRequestsForHospital(hospital, activeRequests);
+      if (_selectedFilter == 'الكل') return true;
+      if (_selectedFilter == 'بنك دم 24 ساعة') return hospital.has24hBank;
+
+      final targetBlood = _selectedFilter.replaceAll(' (حرجة)', '').trim();
+      return hospRequests.any((r) => r.bloodType == targetBlood) ||
+          hospital.urgentBloodTypes.contains(targetBlood);
     }).toList();
+
+    final activeSelection = _selectedHospital != null &&
+            filteredHospitals.any((h) => h.id == _selectedHospital!.id)
+        ? filteredHospitals.firstWhere((h) => h.id == _selectedHospital!.id)
+        : (filteredHospitals.isNotEmpty ? filteredHospitals.first : null);
+
+    final selectedRequests = activeSelection == null
+        ? const <BloodRequestModel>[]
+        : _activeRequestsForHospital(activeSelection, activeRequests);
+    final primarySelectedRequest =
+        selectedRequests.isNotEmpty ? selectedRequests.first : null;
+
+    final initialCenter = activeSelection != null
+        ? LatLng(activeSelection.latitude, activeSelection.longitude)
+        : _aswanCenter;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('خريطة المستشفيات والتبرع بأسوان'),
+        backgroundColor: isDark ? AppColors.darkSurface : AppColors.surface,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.location_on_outlined,
+              color: AppColors.primary,
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              AppConstants.appNameArabic,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'إعادة ضبط الخريطة',
-            onPressed: () {
-              setState(() {
-                if (hospitals.isNotEmpty) {
-                  _selectedHospital = hospitals.first;
-                }
-              });
-            },
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          // 1. Stylized Vector Aswan Map Canvas (100% Offline Reliable)
-          Container(
-            color: isDark ? const Color(0xFF181A1B) : const Color(0xFFF4F1EA),
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: AswanMapPainter(isDark: isDark),
-            ),
-          ),
-
-          // 2. Hospital Interactive Pins Placed on Canvas
-          ...filteredHospitals.asMap().entries.map((entry) {
-            final index = entry.key;
-            final hosp = entry.value;
-            final isSelected = _selectedHospital?.id == hosp.id;
-
-            // Generate visual positions across the canvas based on index
-            final alignments = [
-              const Alignment(-0.2, -0.3), // University
-              const Alignment(0.4, 0.1),  // Friendship
-              const Alignment(-0.5, 0.2), // Health Insurance
-              const Alignment(0.3, -0.6), // Kom Ombo
-              const Alignment(-0.3, -0.8),// Edfu
-            ];
-            final alignment = alignments[index % alignments.length];
-
-            return Align(
-              alignment: alignment,
-              child: GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _selectedHospital = hosp;
-                  });
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primary : AppColors.primaryDark,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black38,
-                            blurRadius: 6,
-                            offset: Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        hosp.urgentBloodTypes.isNotEmpty ? hosp.urgentBloodTypes.first : 'O-',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Icon(
-                      Icons.location_on_rounded,
-                      color: isSelected ? AppColors.primary : Colors.red.shade800,
-                      size: isSelected ? 38 : 30,
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: (isDark ? AppColors.darkSurface : AppColors.surface).withAlpha(230),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Text(
-                        hosp.name.split(' ').take(2).join(' '),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-
-          // 3. Top Floating Search & Filter Bar
-          Positioned(
-            top: 12,
-            left: 12,
-            right: 12,
-            child: Column(
+            tooltip: 'الإشعارات',
+            onPressed: () => context.push('/notifications'),
+            icon: Stack(
+              clipBehavior: Clip.none,
               children: [
-                // Search Input
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkSurface : AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(20),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                const Icon(Icons.notifications_none_rounded),
+                if (unreadCount > 0)
+                  PositionedDirectional(
+                    end: 0,
+                    top: 0,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
                       ),
-                    ],
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.search_rounded, color: AppColors.textSecondary),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          style: theme.textTheme.bodyMedium,
-                          decoration: const InputDecoration(
-                            hintText: 'ابحث عن مستشفى أو بنك دم في أسوان...',
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                          ),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                      if (_searchController.text.isNotEmpty)
-                        IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {});
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                // Filter Chips Horizontal Bar
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: ['الكل', 'O- (حرجة)', 'B-', 'A+'].map((filter) {
-                      final isSelected = _selectedFilter == filter;
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: FilterChip(
-                          selected: isSelected,
-                          label: Text(filter),
-                          labelStyle: TextStyle(
-                            color: isSelected ? Colors.white : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                            fontSize: 12,
-                            fontFamily: 'Cairo',
-                          ),
-                          selectedColor: AppColors.primary,
-                          backgroundColor: isDark ? AppColors.darkSurface : AppColors.surface,
-                          side: BorderSide(
-                            color: isSelected ? AppColors.primary : (isDark ? AppColors.darkBorder : AppColors.border),
-                          ),
-                          onSelected: (val) {
-                            setState(() {
-                              _selectedFilter = filter;
-                            });
-                          },
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
               ],
             ),
           ),
-
-          // 4. Bottom Sheet Card Overlay over map
-          if (_selectedHospital != null)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurface : AppColors.surface,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(35),
-                      blurRadius: 16,
-                      offset: const Offset(0, -4),
-                    ),
-                  ],
-                  border: Border.all(
-                    color: isDark ? AppColors.darkBorder : AppColors.border,
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Drag Handle
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkBorder : AppColors.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Header Row: Emergency badge + Status
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        ],
+      ),
+      body: status == ViewStatus.loading
+          ? const LoadingView(message: 'جاري تحميل خريطة مستشفيات أسوان...')
+          : status == ViewStatus.error
+              ? ErrorView(
+                  message: hospitalsProvider?.errorMessage ??
+                      'تعذر تحميل بيانات المستشفيات',
+                  onRetry: () => hospitalsProvider?.reload(),
+                )
+              : hospitals.isEmpty
+                  ? const EmptyView(
+                      icon: Icons.map_outlined,
+                      title: 'لا توجد مستشفيات مسجلة حالياً',
+                    )
+                  : Stack(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryContainer,
-                            borderRadius: BorderRadius.circular(16),
+                        // 1. Live Interactive Google-Tile Map via FlutterMap
+                        FlutterMap(
+                          mapController: _mapController,
+                          options: MapOptions(
+                            initialCenter: initialCenter,
+                            initialZoom: _currentZoom,
+                            minZoom: 7,
+                            maxZoom: 18,
+                            onPositionChanged: (camera, hasGesture) {
+                              _currentZoom = camera.zoom;
+                            },
                           ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.emergency_rounded, color: AppColors.primary, size: 14),
-                              const SizedBox(width: 4),
-                              Text(
-                                'بحاجة ماسة لفصيلة ${_selectedHospital!.urgentBloodTypes.first} (${_selectedHospital!.requiredUnits} أكياس دم)',
-                                style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Row(
                           children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: AppColors.success,
-                                shape: BoxShape.circle,
-                              ),
+                            TileLayer(
+                              urlTemplate: _tileUrlTemplate,
+                              userAgentPackageName: 'com.lifestream.lifestream',
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'متاح الآن',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: AppColors.success,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // Hospital Name & Address
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _selectedHospital!.name,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 17,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textSecondary),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      _selectedHospital!.address,
-                                      style: theme.textTheme.bodyMedium?.copyWith(
-                                        color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-                                        fontSize: 12,
+                            if (_showInAppRoute && activeSelection != null)
+                              PolylineLayer(
+                                polylines: [
+                                  Polyline(
+                                    points: [
+                                      _userDemoLocation,
+                                      LatLng(
+                                        activeSelection.latitude,
+                                        activeSelection.longitude,
                                       ),
-                                    ),
+                                    ],
+                                    strokeWidth: 4.5,
+                                    color: AppColors.primary,
                                   ),
                                 ],
                               ),
+                            MarkerLayer(
+                              markers: [
+                                // User Reference Location in Aswan
+                                Marker(
+                                  point: _userDemoLocation,
+                                  width: 34,
+                                  height: 34,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.shade600,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 2.5,
+                                      ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Colors.black26,
+                                          blurRadius: 6,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.my_location_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    ),
+                                  ),
+                                ),
+                                // Hospital Markers
+                                ...filteredHospitals.map((hospital) {
+                                  final isSelected =
+                                      activeSelection?.id == hospital.id;
+                                  final hospRequests =
+                                      _activeRequestsForHospital(
+                                    hospital,
+                                    activeRequests,
+                                  );
+                                  final badgeLabel = _markerBadgeLabel(
+                                    hospital,
+                                    hospRequests,
+                                  );
+                                  return Marker(
+                                    point: LatLng(
+                                      hospital.latitude,
+                                      hospital.longitude,
+                                    ),
+                                    width: 140,
+                                    height: 86,
+                                    alignment: Alignment.topCenter,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedHospital = hospital;
+                                        });
+                                        _moveMapTo(
+                                          LatLng(
+                                            hospital.latitude,
+                                            hospital.longitude,
+                                          ),
+                                          14.0,
+                                        );
+                                      },
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? AppColors.primary
+                                                  : AppColors.primaryDark,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: Colors.white,
+                                                width: 1.8,
+                                              ),
+                                              boxShadow: const [
+                                                BoxShadow(
+                                                  color: Colors.black38,
+                                                  blurRadius: 5,
+                                                  offset: Offset(0, 2),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Directionality(
+                                              textDirection: TextDirection.ltr,
+                                              child: Text(
+                                                badgeLabel,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          Icon(
+                                            Icons.location_on_rounded,
+                                            color: isSelected
+                                                ? AppColors.primary
+                                                : AppColors.primaryDark,
+                                            size: isSelected ? 34 : 28,
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 1.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: (isDark
+                                                      ? AppColors.darkSurface
+                                                      : AppColors.surface)
+                                                  .withAlpha(235),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              border: Border.all(
+                                                color: isDark
+                                                    ? AppColors.darkBorder
+                                                    : AppColors.border,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              hospital.name
+                                                  .split(' ')
+                                                  .take(3)
+                                                  .join(' '),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: isDark
+                                                    ? AppColors.darkTextPrimary
+                                                    : AppColors.textPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ],
+                        ),
+
+                        // 2. Top Floating Search & Filter Bar
+                        Positioned(
+                          top: 12,
+                          left: 12,
+                          right: 12,
+                          child: Column(
+                            children: [
+                              Container(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColors.darkSurface
+                                      : AppColors.surface,
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(20),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.search_rounded,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _searchController,
+                                        style: theme.textTheme.bodyMedium,
+                                        decoration: const InputDecoration(
+                                          hintText:
+                                              'ابحث عن مستشفى أو بنك دم في أسوان...',
+                                          border: InputBorder.none,
+                                          enabledBorder: InputBorder.none,
+                                          focusedBorder: InputBorder.none,
+                                        ),
+                                        onChanged: (_) => setState(() {}),
+                                      ),
+                                    ),
+                                    if (_searchController.text.isNotEmpty)
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.clear_rounded,
+                                          size: 18,
+                                        ),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          setState(() {});
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                height: 38,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: _filters.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(width: 6),
+                                  itemBuilder: (context, index) {
+                                    final filter = _filters[index];
+                                    final isSelected =
+                                        _selectedFilter == filter;
+                                    return FilterChip(
+                                      selected: isSelected,
+                                      label: Text(filter),
+                                      labelStyle: TextStyle(
+                                        color: isSelected
+                                            ? Colors.white
+                                            : (isDark
+                                                ? AppColors.darkTextPrimary
+                                                : AppColors.textPrimary),
+                                        fontWeight: isSelected
+                                            ? FontWeight.bold
+                                            : FontWeight.w500,
+                                        fontSize: 12,
+                                        fontFamily: 'Cairo',
+                                      ),
+                                      selectedColor: AppColors.primary,
+                                      backgroundColor: isDark
+                                          ? AppColors.darkSurface
+                                          : AppColors.surface,
+                                      side: BorderSide(
+                                        color: isSelected
+                                            ? AppColors.primary
+                                            : (isDark
+                                                ? AppColors.darkBorder
+                                                : AppColors.border),
+                                      ),
+                                      onSelected: (_) => setState(
+                                        () => _selectedFilter = filter,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: isDark ? AppColors.darkSurfaceContainer : AppColors.surfaceVariant,
-                            shape: BoxShape.circle,
+
+                        // 3. Map Controls (Layers, Zoom +/-, My Location)
+                        PositionedDirectional(
+                          end: 12,
+                          top: 132,
+                          child: Column(
+                            children: [
+                              _MapControlButton(
+                                icon: _satelliteMode
+                                    ? Icons.map_outlined
+                                    : Icons.layers_outlined,
+                                tooltip: _satelliteMode
+                                    ? 'خريطة الشوارع'
+                                    : 'خريطة القمر الصناعي',
+                                iconColor:
+                                    _satelliteMode ? AppColors.primary : null,
+                                onTap: () => setState(
+                                  () => _satelliteMode = !_satelliteMode,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              _MapControlButton(
+                                icon: Icons.add_rounded,
+                                tooltip: 'تكبير',
+                                onTap: _zoomIn,
+                              ),
+                              const SizedBox(height: 4),
+                              _MapControlButton(
+                                icon: Icons.remove_rounded,
+                                tooltip: 'تصغير',
+                                onTap: _zoomOut,
+                              ),
+                              const SizedBox(height: 8),
+                              _MapControlButton(
+                                icon: Icons.my_location_rounded,
+                                tooltip: 'إعادة تمركز أسوان',
+                                iconColor: AppColors.primary,
+                                onTap: () => _resetCenter(hospitals),
+                              ),
+                            ],
                           ),
-                          child: const Icon(Icons.verified_rounded, color: AppColors.primary, size: 20),
                         ),
+
+                        // 4. Bottom Sheet Card Overlay
+                        if (activeSelection != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: _HospitalBottomSheet(
+                              hospital: activeSelection,
+                              activeRequest: primarySelectedRequest,
+                              onShowDirections: () {
+                                setState(() => _showInAppRoute = true);
+                                ExternalActionsService.openDirections(
+                                  context,
+                                  latitude: activeSelection.latitude,
+                                  longitude: activeSelection.longitude,
+                                  label: activeSelection.name,
+                                );
+                              },
+                            ),
+                          )
+                        else
+                          const Positioned(
+                            left: 16,
+                            right: 16,
+                            bottom: 24,
+                            child: Card(
+                              child: Padding(
+                                padding: EdgeInsets.all(16),
+                                child: Text(
+                                  'لا توجد مستشفيات مطابقة للبحث أو الفلتر المحدد',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
+    );
+  }
+}
 
-                    const SizedBox(height: 10),
+class _MapControlButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Color? iconColor;
 
-                    // Distance & Logistics Pill Tag
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: isDark ? AppColors.darkSurfaceContainer : AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.near_me_rounded, color: AppColors.primary, size: 16),
-                          const SizedBox(width: 6),
-                          Text('يبعد ${_selectedHospital!.distanceKm} كم', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                          const SizedBox(width: 12),
-                          const Icon(Icons.schedule_rounded, color: AppColors.success, size: 16),
-                          const SizedBox(width: 6),
-                          Text(_selectedHospital!.workingHours, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                    ),
+  const _MapControlButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.iconColor,
+  });
 
-                    const SizedBox(height: 14),
-
-                    // Action Buttons (Overflow protected with Flexible & FittedBox)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: PrimaryButton(
-                            text: 'تواصل مع المستشفى',
-                            icon: Icons.phone_rounded,
-                            height: 44,
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('جاري الاتصال بـ ${_selectedHospital!.name}: ${_selectedHospital!.phone}'),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedAppButton(
-                            text: 'الاتجاهات عبر الخريطة',
-                            icon: Icons.directions_rounded,
-                            height: 44,
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('الاتجاهات إلى ${_selectedHospital!.name} (طريق السادات)'),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: isDark ? AppColors.darkSurface : AppColors.surface,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Tooltip(
+          message: tooltip,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(
+              icon,
+              size: 20,
+              color: iconColor ??
+                  (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
 }
 
-// Stylized Offline Vector Map Painter for Aswan
-class AswanMapPainter extends CustomPainter {
-  final bool isDark;
+class _HospitalBottomSheet extends StatelessWidget {
+  final HospitalModel hospital;
+  final BloodRequestModel? activeRequest;
+  final VoidCallback onShowDirections;
 
-  AswanMapPainter({required this.isDark});
+  const _HospitalBottomSheet({
+    required this.hospital,
+    required this.activeRequest,
+    required this.onShowDirections,
+  });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paintBg = Paint()
-      ..color = isDark ? const Color(0xFF181A1B) : const Color(0xFFF4F1EA)
-      ..style = PaintingStyle.fill;
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paintBg);
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final req = activeRequest;
 
-    // Draw River Nile Curve
-    final nilePaint = Paint()
-      ..color = isDark ? const Color(0xFF1E3A5F) : const Color(0xFFB3D1F2)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 46
-      ..strokeCap = StrokeCap.round;
+    final badgeText = req != null
+        ? 'بحاجة ماسة لفصيلة ${req.bloodType} (${req.unitsRequired} أكياس دم)'
+        : 'مخزون البنك: ${hospital.stockStatus} (${hospital.stockPercent}%)';
 
-    final nilePath = Path()
-      ..moveTo(size.width * 0.5, -20)
-      ..quadraticBezierTo(size.width * 0.35, size.height * 0.3, size.width * 0.4, size.height * 0.6)
-      ..quadraticBezierTo(size.width * 0.45, size.height * 0.8, size.width * 0.38, size.height + 20);
-
-    canvas.drawPath(nilePath, nilePaint);
-
-    // Draw Sadat Road
-    final roadPaint = Paint()
-      ..color = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFE5DFC5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
-      ..strokeCap = StrokeCap.round;
-
-    final roadPath = Path()
-      ..moveTo(size.width * 0.2, 0)
-      ..quadraticBezierTo(size.width * 0.3, size.height * 0.5, size.width * 0.25, size.height);
-
-    canvas.drawPath(roadPath, roadPaint);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(35),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.border,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkBorder : AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryContainer,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.emergency_rounded,
+                        color: AppColors.primary,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          badgeText,
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: AppColors.success,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'متاح الآن',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.success,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hospital.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 17,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            hospital.address,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (req != null)
+                TextButton(
+                  onPressed: () => context.push('/request-details/${req.id}'),
+                  child: const Text('تفاصيل الطلب'),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.darkSurfaceContainer
+                        : AppColors.surfaceVariant,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.verified_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? AppColors.darkSurfaceContainer
+                  : AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.near_me_rounded,
+                  color: AppColors.primary,
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'يبعد ${hospital.distanceKm} كم',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Icon(
+                  Icons.schedule_rounded,
+                  color: AppColors.success,
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    hospital.workingHours,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: PrimaryButton(
+                  text: 'تواصل مع المستشفى',
+                  icon: Icons.phone_rounded,
+                  height: 44,
+                  onPressed: () {
+                    ExternalActionsService.dialPhone(context, hospital.phone);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedAppButton(
+                  text: 'الاتجاهات عبر الخريطة',
+                  icon: Icons.directions_rounded,
+                  height: 44,
+                  onPressed: onShowDirections,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -1,10 +1,20 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
+import '../../core/state/view_state.dart';
 import '../../models/blood_request_model.dart';
-import '../../services/mock_data_service.dart';
+import '../../models/hospital_model.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/donations_provider.dart';
+import '../../providers/hospitals_provider.dart';
+import '../../providers/requests_provider.dart';
+import '../../services/external_actions_service.dart';
+import '../../widgets/error_view.dart';
+import '../../widgets/loading_view.dart';
 import '../../widgets/primary_button.dart';
 
 class RequestDetailsScreen extends StatefulWidget {
@@ -17,24 +27,14 @@ class RequestDetailsScreen extends StatefulWidget {
 }
 
 class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
-  static const int _initialCountdownSeconds = 42 * 60;
-
-  late int _remainingSeconds;
   Timer? _countdownTimer;
+  bool _isResponding = false;
 
   @override
   void initState() {
     super.initState();
-    _remainingSeconds = _initialCountdownSeconds;
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      if (_remainingSeconds <= 0) {
-        timer.cancel();
-        return;
-      }
-      setState(() {
-        _remainingSeconds--;
-      });
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
     });
   }
 
@@ -44,9 +44,18 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     super.dispose();
   }
 
-  String _formatCountdown(int totalSeconds) {
-    final minutes = totalSeconds ~/ 60;
-    final seconds = totalSeconds % 60;
+  String _formatCountdown(DateTime expiresAt) {
+    final diff = expiresAt.difference(DateTime.now());
+    if (diff.isNegative || diff.inSeconds <= 0) {
+      return 'النداء منتهي';
+    }
+    if (diff.inHours >= 1) {
+      final hours = diff.inHours;
+      final mins = (diff.inMinutes % 60).toString().padLeft(2, '0');
+      return 'متبقي $hours:$mins س';
+    }
+    final minutes = diff.inMinutes;
+    final seconds = diff.inSeconds % 60;
     final minStr = minutes.toString().padLeft(2, '0');
     final secStr = seconds.toString().padLeft(2, '0');
     return 'متبقي $minStr:$secStr د';
@@ -77,17 +86,70 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     );
   }
 
+  Future<void> _onRespondToRequest(BloodRequestModel request) async {
+    if (_isResponding) return;
+    final authProvider = context.read<AuthProvider?>();
+    final donationsProvider = context.read<DonationsProvider?>();
+    final requestsProvider = context.read<RequestsProvider?>();
+
+    if (authProvider == null || !authProvider.isLoggedIn) {
+      context.push('/login-register?tab=login');
+      return;
+    }
+
+    final donorId = authProvider.currentUser!.id;
+    if (donationsProvider != null &&
+        donationsProvider.hasDonorResponded(donorId, request.id)) {
+      final existing = donationsProvider.allDonations.firstWhere(
+        (d) =>
+            d.donorId == donorId &&
+            d.requestId == request.id &&
+            d.status != 'cancelled',
+      );
+      context.push('/qr/${existing.id}');
+      return;
+    }
+
+    setState(() => _isResponding = true);
+    final donation = await donationsProvider?.respondToRequest(
+      request: request,
+      donorId: donorId,
+    );
+    await requestsProvider?.reload();
+    if (!mounted) return;
+    setState(() => _isResponding = false);
+
+    if (donation == null) {
+      _showMessage(
+        donationsProvider?.errorMessage ?? 'تعذر تسجيل استجابتك حالياً',
+      );
+      return;
+    }
+
+    context.push('/qr/${donation.id}');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final mockService = Provider.of<MockDataService>(context);
+    final requestsProvider = context.watch<RequestsProvider?>();
+    final donationsProvider = context.watch<DonationsProvider?>();
+    final hospitalsProvider = context.watch<HospitalsProvider?>();
+    final authProvider = context.watch<AuthProvider?>();
 
     final BloodRequestModel? request =
-        mockService.getRequestById(widget.requestId) ??
-            (mockService.bloodRequests.isNotEmpty
-                ? mockService.bloodRequests.first
-                : null);
+        requestsProvider?.getById(widget.requestId);
+    final HospitalModel? hospital = request != null
+        ? hospitalsProvider?.getById(request.hospitalId)
+        : null;
+    final status = requestsProvider?.status ?? ViewStatus.data;
+
+    final currentDonorId = authProvider?.currentUser?.id;
+    final alreadyResponded = currentDonorId != null &&
+        request != null &&
+        (donationsProvider?.hasDonorResponded(currentDonorId, request.id) ??
+            false);
 
     return Scaffold(
       appBar: AppBar(
@@ -121,32 +183,61 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: request == null
-          ? _buildEmptyState(context, theme)
-          : Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: status == ViewStatus.loading
+          ? const LoadingView(message: 'جاري تحميل تفاصيل الحالة...')
+          : status == ViewStatus.error
+              ? ErrorView(
+                  message: requestsProvider?.errorMessage ??
+                      'تعذر تحميل تفاصيل الحالة',
+                  onRetry: () => requestsProvider?.reload(),
+                )
+              : (request == null || request.status == 'closed')
+                  ? _buildEmptyState(context, theme)
+                  : Column(
                       children: [
-                        _buildUrgentBanner(theme, isDark, request),
-                        const SizedBox(height: 14),
-                        _buildEmergencyHeroCard(theme, isDark, request),
-                        const SizedBox(height: 14),
-                        _buildMapLocationCard(theme, isDark),
-                        const SizedBox(height: 14),
-                        _buildMedicalTeamCard(theme, isDark, request),
-                        const SizedBox(height: 14),
-                        _buildGuidelinesCard(theme, isDark),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildUrgentBanner(theme, isDark, request),
+                                const SizedBox(height: 14),
+                                _buildEmergencyHeroCard(
+                                  theme,
+                                  isDark,
+                                  request,
+                                  donationsProvider?.confirmedCountForRequest(
+                                        request.id,
+                                      ) ??
+                                      request.unitsCollected,
+                                ),
+                                const SizedBox(height: 14),
+                                _buildMapLocationCard(
+                                  context,
+                                  theme,
+                                  isDark,
+                                  request,
+                                  hospital,
+                                ),
+                                const SizedBox(height: 14),
+                                _buildMedicalTeamCard(theme, isDark, request),
+                                const SizedBox(height: 14),
+                                _buildGuidelinesCard(theme, isDark),
+                              ],
+                            ),
+                          ),
+                        ),
+                        _buildStickyBottomBar(
+                          context,
+                          theme,
+                          isDark,
+                          request,
+                          hospital: hospital,
+                          alreadyResponded: alreadyResponded,
+                        ),
                       ],
                     ),
-                  ),
-                ),
-                _buildStickyBottomBar(context, theme, isDark, request),
-              ],
-            ),
     );
   }
 
@@ -164,7 +255,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'لم يتم العثور على تفاصيل حالة الاستغاثة',
+              'هذا الطلب غير متاح أو تم إغلاقه',
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
@@ -283,7 +374,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                           ),
                         ),
                         child: Text(
-                          _formatCountdown(_remainingSeconds),
+                          _formatCountdown(request.expiresAt),
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: theme.colorScheme.primary,
                             fontWeight: FontWeight.w700,
@@ -305,9 +396,10 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     ThemeData theme,
     bool isDark,
     BloodRequestModel request,
+    int collectedCount,
   ) {
     final safeNeeded = request.unitsNeeded > 0 ? request.unitsNeeded : 1;
-    final safeCollected = request.unitsCollected.clamp(0, safeNeeded);
+    final safeCollected = collectedCount.clamp(0, safeNeeded);
     final percentage = ((safeCollected / safeNeeded) * 100).round();
     final remaining = (safeNeeded - safeCollected).clamp(0, safeNeeded);
     final estimatedMinutes = (request.distanceKm * 3.3).round().clamp(4, 90);
@@ -434,7 +526,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
-                                    request.createdAt,
+                                    request.createdAtLabel,
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -640,7 +732,17 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     );
   }
 
-  Widget _buildMapLocationCard(ThemeData theme, bool isDark) {
+  Widget _buildMapLocationCard(
+    BuildContext context,
+    ThemeData theme,
+    bool isDark,
+    BloodRequestModel request,
+    HospitalModel? hospital,
+  ) {
+    final lat = hospital?.latitude ?? 24.0889;
+    final lng = hospital?.longitude ?? 32.8997;
+    final point = LatLng(lat, lng);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -682,38 +784,49 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: SizedBox(
-                height: 136,
+                height: 156,
                 width: double.infinity,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(
-                      'assets/images/hospital_map.png',
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.location_on_rounded,
-                            size: 40,
-                            color: theme.colorScheme.primary,
-                          ),
-                        );
-                      },
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            theme.colorScheme.onSurface
-                                .withAlpha(isDark ? 160 : 90),
-                            theme.colorScheme.surface.withAlpha(0),
-                          ],
+                    FlutterMap(
+                      options: MapOptions(
+                        initialCenter: point,
+                        initialZoom: 15.0,
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
                         ),
                       ),
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
+                          userAgentPackageName: 'com.lifestream.lifestream',
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: point,
+                              width: 44,
+                              height: 44,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primary
+                                      .withAlpha(45),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.location_on_rounded,
+                                    color: theme.colorScheme.primary,
+                                    size: 32,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                     Positioned(
                       right: 10,
@@ -721,40 +834,56 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                       left: 10,
                       child: Align(
                         alignment: AlignmentDirectional.bottomStart,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
+                        child: InkWell(
+                          onTap: () => ExternalActionsService.openDirections(
+                            context,
+                            latitude: lat,
+                            longitude: lng,
+                            label: request.hospitalName,
                           ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surface.withAlpha(240),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: theme.colorScheme.outline.withAlpha(120),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
                             ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary,
-                                  shape: BoxShape.circle,
-                                ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface.withAlpha(242),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: theme.colorScheme.outline.withAlpha(120),
                               ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'بوابة الطوارئ رقم 2 (استقبال المتبرعين)',
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: theme.colorScheme.onSurface,
-                                    fontWeight: FontWeight.w700,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary,
+                                    shape: BoxShape.circle,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'بوابة الطوارئ رقم 2 • افتح في خرائط جوجل',
+                                    style:
+                                        theme.textTheme.labelMedium?.copyWith(
+                                      color: theme.colorScheme.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.open_in_new_rounded,
+                                  size: 14,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1008,8 +1137,12 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     BuildContext context,
     ThemeData theme,
     bool isDark,
-    BloodRequestModel request,
-  ) {
+    BloodRequestModel request, {
+    required HospitalModel? hospital,
+    required bool alreadyResponded,
+  }) {
+    final lat = hospital?.latitude ?? 24.0889;
+    final lng = hospital?.longitude ?? 32.8997;
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -1037,45 +1170,58 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                 height: 50,
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
-                    context.push('/qr/${request.id}');
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.onPrimary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Icon(
-                        Icons.bloodtype_rounded,
-                        size: 20,
-                        color: theme.colorScheme.onPrimary,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          'أنا جاهز للتبرع الآن (قبول النداء)',
-                          style: theme.textTheme.labelLarge?.copyWith(
+                  onPressed: _isResponding
+                      ? null
+                      : () => _onRespondToRequest(request),
+                  child: _isResponding
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
                             color: theme.colorScheme.onPrimary,
-                            fontWeight: FontWeight.w700,
                           ),
-                          overflow: TextOverflow.ellipsis,
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.onPrimary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              alreadyResponded
+                                  ? Icons.qr_code_2_rounded
+                                  : Icons.bloodtype_rounded,
+                              size: 20,
+                              color: theme.colorScheme.onPrimary,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                alreadyResponded
+                                    ? 'عرض تصريح التبرع (QR)'
+                                    : 'أنا جاهز للتبرع الآن (قبول النداء)',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: theme.colorScheme.onPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 18,
+                              color: theme.colorScheme.onPrimary,
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 18,
-                        color: theme.colorScheme.onPrimary,
-                      ),
-                    ],
-                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -1086,8 +1232,9 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                       height: 44,
                       child: OutlinedButton(
                         onPressed: () {
-                          _showMessage(
-                            'جاري الاتصال بـ ${request.doctorName} (${request.contactPhone})',
+                          ExternalActionsService.dialPhone(
+                            context,
+                            request.contactPhone,
                           );
                         },
                         style: OutlinedButton.styleFrom(
@@ -1124,8 +1271,11 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                       height: 44,
                       child: OutlinedButton(
                         onPressed: () {
-                          _showMessage(
-                            'جاري فتح الملاحة إلى ${request.hospitalName}',
+                          ExternalActionsService.openDirections(
+                            context,
+                            latitude: lat,
+                            longitude: lng,
+                            label: request.hospitalName,
                           );
                         },
                         style: OutlinedButton.styleFrom(

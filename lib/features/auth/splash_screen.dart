@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants.dart';
+import '../../core/state/view_state.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/notifications_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -33,9 +37,35 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _controller.forward();
 
-    _timer = Timer(const Duration(milliseconds: 2800), () {
-      if (mounted) context.go('/welcome');
-    });
+    _timer = Timer(const Duration(milliseconds: 1800), _navigateNext);
+  }
+
+  Future<void> _navigateNext() async {
+    if (!mounted) return;
+
+    final authProvider = context.read<AuthProvider?>();
+    final notificationsProvider = context.read<NotificationsProvider?>();
+
+    if (authProvider == null) {
+      context.go('/welcome');
+      return;
+    }
+
+    if (authProvider.status == ViewStatus.loading) {
+      await authProvider.restoreSession();
+    }
+    if (!mounted) return;
+
+    if (authProvider.isLoggedIn) {
+      final user = authProvider.currentUser!;
+      await notificationsProvider?.loadForUser(user.id);
+      if (!mounted) return;
+      context.go(authProvider.isAdmin ? '/admin' : '/home');
+    } else if (!authProvider.onboardingSeen) {
+      context.go('/welcome');
+    } else {
+      context.go('/login-register?tab=login');
+    }
   }
 
   @override
@@ -48,9 +78,11 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final onPrimary = theme.colorScheme.onPrimary;
 
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: primary,
       body: Center(
         child: FadeTransition(
           opacity: _fade,
@@ -63,12 +95,12 @@ class _SplashScreenState extends State<SplashScreen>
                   width: 96,
                   height: 96,
                   decoration: BoxDecoration(
-                    color: AppColors.onPrimary,
+                    color: onPrimary,
                     borderRadius: BorderRadius.circular(26),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.monitor_heart_rounded,
-                    color: AppColors.primary,
+                    color: primary,
                     size: 56,
                   ),
                 ),
@@ -76,7 +108,7 @@ class _SplashScreenState extends State<SplashScreen>
                 Text(
                   AppConstants.appName,
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: AppColors.onPrimary,
+                    color: onPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -84,16 +116,16 @@ class _SplashScreenState extends State<SplashScreen>
                 Text(
                   AppConstants.appNameArabic,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.onPrimary.withAlpha(220),
+                    color: onPrimary.withAlpha(220),
                   ),
                 ),
                 const SizedBox(height: 36),
-                const SizedBox(
+                SizedBox(
                   width: 24,
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: AppColors.onPrimary,
+                    color: onPrimary,
                   ),
                 ),
               ],

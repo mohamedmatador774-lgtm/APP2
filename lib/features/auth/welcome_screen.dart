@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants.dart';
-import '../../widgets/primary_button.dart';
+import '../../providers/auth_provider.dart';
 import '../../widgets/outlined_app_button.dart';
+import '../../widgets/primary_button.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -222,7 +224,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           child: Column(
                             children: [
                               SizedBox(
-                                height: 290,
+                                height: 315,
                                 child: PageView.builder(
                                   controller: _pageController,
                                   onPageChanged: (index) {
@@ -252,12 +254,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                                 color: AppColors.primary,
                                                 size: 20),
                                             const SizedBox(width: 6),
-                                            Text(
-                                              slide['title']!,
-                                              style: theme
-                                                  .textTheme.titleMedium
-                                                  ?.copyWith(
-                                                fontWeight: FontWeight.w700,
+                                            Flexible(
+                                              child: Text(
+                                                slide['title']!,
+                                                style: theme
+                                                    .textTheme.titleMedium
+                                                    ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
                                           ],
@@ -318,25 +323,37 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         PrimaryButton(
                           text: 'ابدأ الآن كمتبرع',
                           icon: Icons.bloodtype_rounded,
-                          onPressed: () => context.push('/login-register?tab=register'),
+                          onPressed: () {
+                            context.read<AuthProvider?>()?.markOnboardingSeen();
+                            context.push('/login-register?tab=register');
+                          },
                         ),
                         const SizedBox(height: 12),
                         OutlinedAppButton(
                           text: 'تسجيل الدخول',
                           icon: Icons.login_rounded,
-                          onPressed: () => context.push('/login-register?tab=login'),
+                          onPressed: () {
+                            context.read<AuthProvider?>()?.markOnboardingSeen();
+                            context.push('/login-register?tab=login');
+                          },
                         ),
                         const SizedBox(height: 12),
                         TextButton(
-                          onPressed: () => context.go('/home'),
+                          onPressed: () {
+                            context.read<AuthProvider?>()?.markOnboardingSeen();
+                            context.go('/home');
+                          },
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                'تخطي والتصفح كزائر للطوارئ',
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  color: secondaryText,
+                              Flexible(
+                                child: Text(
+                                  'تخطي والتصفح كزائر للطوارئ',
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: secondaryText,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const SizedBox(width: 4),
@@ -358,11 +375,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             const Icon(Icons.verified_rounded,
                                 size: 16, color: AppColors.success),
                             const SizedBox(width: 6),
-                            Text(
-                              'بإشراف بنك الدم الإقليمي بمحافظة أسوان',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: secondaryText,
-                                fontSize: 11,
+                            Flexible(
+                              child: Text(
+                                'بإشراف بنك الدم الإقليمي بمحافظة أسوان',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: secondaryText,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],

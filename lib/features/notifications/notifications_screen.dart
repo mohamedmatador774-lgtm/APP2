@@ -1,11 +1,18 @@
 import 'dart:math';
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
-import '../../services/mock_data_service.dart';
+import '../../core/state/view_state.dart';
+import '../../models/notification_model.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/notifications_provider.dart';
+import '../../providers/requests_provider.dart';
+import '../../widgets/empty_view.dart';
+import '../../widgets/error_view.dart';
+import '../../widgets/loading_view.dart';
 
 // App Settings Configuration
 class AppSettings {
@@ -63,11 +70,7 @@ class AppSounds {
       await _clickPlayer.stop();
       await _clickPlayer.play(
         BytesSource(
-          _makeSound(
-            frequency: 900,
-            durationMs: 65,
-            volume: 0.25,
-          ),
+          _makeSound(frequency: 900, durationMs: 65, volume: 0.25),
         ),
       );
     } catch (e) {
@@ -97,28 +100,6 @@ class AppSounds {
   }
 }
 
-class NotificationItem {
-  final int id;
-  final String title;
-  final String message;
-  final String type;
-  final String time;
-  final IconData icon;
-  final String? relatedRequestId;
-  bool isRead;
-
-  NotificationItem({
-    required this.id,
-    required this.title,
-    required this.message,
-    required this.type,
-    required this.time,
-    required this.icon,
-    this.relatedRequestId,
-    this.isRead = false,
-  });
-}
-
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -127,163 +108,225 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  String selectedFilter = 'الكل';
+  String _selectedFilter = 'الكل';
 
-  final List<NotificationItem> _notifications = [
-    NotificationItem(
-      id: 1,
-      title: '🚨 نداء دم عاجل يطابق فصيلتك (O-)',
-      message: 'حالة حرجة بحاجة إلى كيسين دم O- في طوارئ الجراحة بمستشفى أسوان الجامعي (2.4 كم).',
-      type: 'urgent',
-      time: 'منذ 10 دقائق',
-      icon: Icons.bloodtype,
-      relatedRequestId: 'req_1',
-      isRead: false,
-    ),
-    NotificationItem(
-      id: 2,
-      title: '🚨 استغاثة عاجلة لصفائح دموية A+',
-      message: 'مطلوب متبرعون لصفائح دموية قسم العناية المركزة بمستشفى التأمين الصحي بأسوان.',
-      type: 'urgent',
-      time: 'منذ 25 دقيقة',
-      icon: Icons.warning_amber_rounded,
-      relatedRequestId: 'req_2',
-      isRead: false,
-    ),
-    NotificationItem(
-      id: 3,
-      title: '❤️ شكراً لك! تبرعك ساهم في إنقاذ حياة',
-      message: 'تبرعك الأخير ساهم في إنقاذ حياة مريض في قسم الأطفال بمستشفى الصداقة التخصصي بأسوان.',
-      type: 'certificate',
-      time: 'منذ ساعة',
-      icon: Icons.workspace_premium,
-      isRead: true,
-    ),
-    NotificationItem(
-      id: 4,
-      title: '📅 تذكير بموعد الفحص الدوري للتبرع',
-      message: 'لقد مضى 90 يوماً على تبرعك الأخير. يمكنك الآن إجراء الفحص الشامل وإعادة التبرع.',
-      type: 'medical',
-      time: 'منذ ساعتين',
-      icon: Icons.medical_services,
-      isRead: true,
-    ),
-    NotificationItem(
-      id: 5,
-      title: '📢 حملة التبرع بالدم بجامعة أسوان',
-      message: 'شارك في حملة التبرع بالدم بالمقر المركزي بمدينة صحاري أسوان وساهم في إنقاذ حياة.',
-      type: 'campaign',
-      time: 'منذ 3 ساعات',
-      icon: Icons.volunteer_activism,
-      isRead: true,
-    ),
+  static const List<String> _filters = [
+    'الكل',
+    'استغاثات عاجلة',
+    'تحديثات طبية',
+    'شهادات',
+    'حملات ميدانية',
   ];
 
-  int get unreadCount => _notifications.where((item) => !item.isRead).length;
-
-  List<NotificationItem> get filteredNotifications {
-    if (selectedFilter == 'استغاثات عاجلة') {
-      return _notifications.where((n) => n.type == 'urgent').toList();
-    }
-    if (selectedFilter == 'تحديثات طبية') {
-      return _notifications.where((n) => n.type == 'medical').toList();
-    }
-    if (selectedFilter == 'شهادات') {
-      return _notifications.where((n) => n.type == 'certificate').toList();
-    }
-    if (selectedFilter == 'حملات ميدانية') {
-      return _notifications.where((n) => n.type == 'campaign').toList();
-    }
-    return _notifications;
-  }
-
-  int countFor(String filter) {
-    if (filter == 'الكل') return _notifications.length;
-    if (filter == 'استغاثات عاجلة') return _notifications.where((n) => n.type == 'urgent').length;
-    if (filter == 'تحديثات طبية') return _notifications.where((n) => n.type == 'medical').length;
-    if (filter == 'شهادات') return _notifications.where((n) => n.type == 'certificate').length;
-    if (filter == 'حملات ميدانية') return _notifications.where((n) => n.type == 'campaign').length;
-    return 0;
-  }
-
-  void markAllAsRead() {
-    AppSounds.playClick();
-    setState(() {
-      for (final item in _notifications) {
-        item.isRead = true;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final userId = context.read<AuthProvider?>()?.currentUser?.id;
+      if (userId != null) {
+        context.read<NotificationsProvider?>()?.loadForUser(userId);
       }
     });
-    final mockService = Provider.of<MockDataService>(context, listen: false);
-    mockService.markAllNotificationsAsRead();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('تم تحديد جميع الإشعارات كمقروءة'),
-        backgroundColor: AppColors.success,
-      ),
-    );
   }
 
-  void openNotification(NotificationItem item) {
-    AppSounds.playClick();
-    setState(() {
-      item.isRead = true;
-    });
+  List<NotificationModel> _filtered(List<NotificationModel> list) {
+    switch (_selectedFilter) {
+      case 'استغاثات عاجلة':
+        return list.where((n) => n.type == 'criticalRequest').toList();
+      case 'تحديثات طبية':
+        return list.where((n) => n.type == 'medicalUpdate').toList();
+      case 'شهادات':
+        return list.where((n) => n.type == 'thanks').toList();
+      case 'حملات ميدانية':
+        return list.where((n) => n.type == 'fieldCampaign').toList();
+      default:
+        return list;
+    }
+  }
 
-    if (item.type == 'urgent') {
-      context.push('/request-details/${item.relatedRequestId ?? "req_1"}');
-    } else if (item.type == 'certificate') {
-      ScaffoldMessenger.of(context).showSnackBar(
+  int _countFor(List<NotificationModel> list, String filter) {
+    switch (filter) {
+      case 'الكل':
+        return list.length;
+      case 'استغاثات عاجلة':
+        return list.where((n) => n.type == 'criticalRequest').length;
+      case 'تحديثات طبية':
+        return list.where((n) => n.type == 'medicalUpdate').length;
+      case 'شهادات':
+        return list.where((n) => n.type == 'thanks').length;
+      case 'حملات ميدانية':
+        return list.where((n) => n.type == 'fieldCampaign').length;
+      default:
+        return 0;
+    }
+  }
+
+  Future<void> _markAllAsRead() async {
+    AppSounds.playClick();
+    await context.read<NotificationsProvider?>()?.markAllAsRead();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
         const SnackBar(
-          content: Text('شهادة شكر وتقدير من المركز الإقليمي لنقل الدم بأسوان ❤️'),
+          content: Text('تم تحديد جميع الإشعارات كمقروءة'),
           backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
         ),
       );
-    } else if (item.type == 'medical') {
+  }
+
+  Future<void> _openNotification(NotificationModel item) async {
+    AppSounds.playClick();
+    await context.read<NotificationsProvider?>()?.markAsRead(item.id);
+    if (!mounted) return;
+
+    if (item.type == 'criticalRequest' &&
+        item.relatedRequestId != null &&
+        item.relatedRequestId!.isNotEmpty) {
+      context.push('/request-details/${item.relatedRequestId}');
+    } else if (item.type == 'thanks') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'شهادة شكر وتقدير من المركز الإقليمي لنقل الدم بأسوان ❤️',
+          ),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (item.type == 'medicalUpdate') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('تم تسجيل طلب حجز موعد الفحص الدوري ببنك الدم'),
+          behavior: SnackBarBehavior.floating,
         ),
       );
-    } else if (item.type == 'campaign') {
+    } else if (item.type == 'fieldCampaign') {
       context.go('/map');
     }
   }
 
-  Color cardColor(ThemeData theme, bool isDark, String type) {
-    if (type == 'urgent') return isDark ? AppColors.darkPrimaryContainer : AppColors.primaryContainer;
-    if (type == 'certificate') return isDark ? AppColors.darkSurfaceContainer : AppColors.successContainer;
-    if (type == 'medical') return isDark ? AppColors.darkSurfaceContainer : AppColors.surfaceVariant;
-    return isDark ? AppColors.darkSurface : AppColors.surface;
+  Future<void> _confirmDelete(NotificationModel item) async {
+    final theme = Theme.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف الإشعار'),
+        content: const Text('هل تريد حذف هذا الإشعار نهائياً؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.colorScheme.error,
+              minimumSize: const Size(90, 40),
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final deleted =
+        await context.read<NotificationsProvider?>()?.deleteNotification(item.id) ??
+            false;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(deleted ? 'تم حذف الإشعار' : 'تعذر حذف الإشعار'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
-  Color iconColor(String type) {
-    if (type == 'urgent') return AppColors.primary;
-    if (type == 'certificate') return AppColors.success;
-    if (type == 'medical') return Colors.brown.shade700;
-    return AppColors.warning;
+  IconData _iconFor(String type) {
+    switch (type) {
+      case 'criticalRequest':
+        return Icons.bloodtype_rounded;
+      case 'thanks':
+        return Icons.workspace_premium_rounded;
+      case 'medicalUpdate':
+        return Icons.medical_services_rounded;
+      case 'fieldCampaign':
+        return Icons.volunteer_activism_rounded;
+      default:
+        return Icons.notifications_rounded;
+    }
   }
 
-  String actionLabel(NotificationItem item) {
-    if (item.type == 'urgent') return 'عرض الحالة والتبرع';
-    if (item.type == 'certificate') return 'عرض شهادة الشكر';
-    if (item.type == 'medical') return 'حجز موعد فحص دوري';
-    return 'عرض تفاصيل الحملة';
+  Color _cardColor(bool isDark, String type) {
+    switch (type) {
+      case 'criticalRequest':
+        return isDark
+            ? AppColors.darkPrimaryContainer
+            : AppColors.primaryContainer;
+      case 'thanks':
+        return isDark
+            ? AppColors.darkSurfaceContainer
+            : AppColors.successContainer;
+      case 'medicalUpdate':
+        return isDark
+            ? AppColors.darkSurfaceContainer
+            : AppColors.surfaceVariant;
+      default:
+        return isDark ? AppColors.darkSurface : AppColors.surface;
+    }
+  }
+
+  Color _iconColor(String type) {
+    switch (type) {
+      case 'criticalRequest':
+        return AppColors.primary;
+      case 'thanks':
+        return AppColors.success;
+      case 'medicalUpdate':
+        return Colors.brown.shade700;
+      case 'fieldCampaign':
+        return AppColors.warning;
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  String _actionLabel(NotificationModel item) {
+    switch (item.type) {
+      case 'criticalRequest':
+        return item.relatedRequestId != null
+            ? 'عرض الحالة والتبرع'
+            : 'تحديد كمقروء';
+      case 'thanks':
+        return 'عرض شهادة الشكر';
+      case 'medicalUpdate':
+        return 'حجز موعد فحص دوري';
+      case 'fieldCampaign':
+        return 'عرض المسار';
+      default:
+        return 'تمت القراءة';
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final currentUser = Provider.of<MockDataService>(context).currentUser;
+    final authProvider = context.watch<AuthProvider?>();
+    final notificationsProvider = context.watch<NotificationsProvider?>();
+    final requestsProvider = context.watch<RequestsProvider?>();
 
-    final filters = [
-      'الكل',
-      'استغاثات عاجلة',
-      'تحديثات طبية',
-      'شهادات',
-      'حملات ميدانية',
-    ];
+    final currentUser = authProvider?.currentUser;
+    final allNotifications = notificationsProvider?.notifications ?? const [];
+    final filteredList = _filtered(allNotifications);
+    final unreadCount = notificationsProvider?.unreadCount ?? 0;
+    final activeUrgentCount = requestsProvider?.activeRequests.length ?? 0;
+    final status = notificationsProvider?.status ?? ViewStatus.data;
 
     return Scaffold(
       appBar: AppBar(
@@ -299,11 +342,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             icon: const Icon(Icons.settings_outlined),
           ),
           TextButton(
-            onPressed: markAllAsRead,
+            onPressed: unreadCount > 0 ? _markAllAsRead : null,
             child: Text(
               'تحديد الكل كمقروء',
               style: theme.textTheme.labelMedium?.copyWith(
-                color: AppColors.primary,
+                color: unreadCount > 0
+                    ? AppColors.primary
+                    : theme.disabledColor,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -329,28 +374,39 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'فصيلتك ${currentUser.bloodType}',
+                      'فصيلتك ${currentUser?.bloodType ?? 'O-'}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
                       ),
                     ),
-                    const Text(
-                      'أسوان، مصر',
-                      style: TextStyle(
+                    Text(
+                      'أسوان الآن: $activeUrgentCount طلبات عاجلة',
+                      style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 13,
+                        fontSize: 12.5,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    _bannerTag('متبرع عام', Icons.favorite),
-                    const SizedBox(width: 8),
-                    _bannerTag('أولوية فائقة', Icons.priority_high),
+                    _bannerTag(
+                      currentUser?.bloodType == 'O-'
+                          ? 'متبرع عام'
+                          : 'متبرع مسجل',
+                      Icons.favorite,
+                    ),
+                    _bannerTag(
+                      currentUser?.isVerified == true
+                          ? 'حساب موثق'
+                          : 'أولوية فائقة',
+                      Icons.priority_high,
+                    ),
                   ],
                 ),
               ],
@@ -371,7 +427,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 Text(
                   'لديك $unreadCount غير مقروءة',
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.textSecondary,
                   ),
                 ),
               ],
@@ -386,34 +444,40 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
-              itemCount: filters.length,
+              itemCount: _filters.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
-                final filter = filters[index];
-                final selected = selectedFilter == filter;
+                final filter = _filters[index];
+                final selected = _selectedFilter == filter;
+                final count = _countFor(allNotifications, filter);
 
                 return FilterChip(
-                  label: Text('$filter (${countFor(filter)})'),
+                  label: Text('$filter ($count)'),
                   labelStyle: TextStyle(
-                    color: selected ? Colors.white : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
+                    color: selected
+                        ? Colors.white
+                        : (isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.textPrimary),
                     fontSize: 12,
                     fontFamily: 'Cairo',
                     fontWeight: selected ? FontWeight.bold : FontWeight.w500,
                   ),
                   selected: selected,
                   selectedColor: AppColors.primary,
-                  backgroundColor: isDark ? AppColors.darkSurface : AppColors.surface,
+                  backgroundColor:
+                      isDark ? AppColors.darkSurface : AppColors.surface,
                   side: BorderSide(
-                    color: selected ? AppColors.primary : (isDark ? AppColors.darkBorder : AppColors.border),
+                    color: selected
+                        ? AppColors.primary
+                        : (isDark ? AppColors.darkBorder : AppColors.border),
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
                   onSelected: (_) {
                     AppSounds.playClick();
-                    setState(() {
-                      selectedFilter = filter;
-                    });
+                    setState(() => _selectedFilter = filter);
                   },
                 );
               },
@@ -423,100 +487,47 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           const SizedBox(height: 10),
 
           Expanded(
-            child: filteredNotifications.isEmpty
-                ? const Center(child: Text('لا توجد إشعارات حالياً'))
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: filteredNotifications.length,
-                    itemBuilder: (context, index) {
-                      final item = filteredNotifications[index];
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
-                          color: cardColor(theme, isDark, item.type),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: item.isRead ? (isDark ? AppColors.darkBorder : AppColors.border) : AppColors.primary,
-                            width: item.isRead ? 1.0 : 1.5,
+            child: status == ViewStatus.loading
+                ? const LoadingView(message: 'جاري تحميل الإشعارات...')
+                : status == ViewStatus.error
+                    ? ErrorView(
+                        message: notificationsProvider?.errorMessage ??
+                            'تعذر تحميل الإشعارات',
+                        onRetry: () => notificationsProvider?.reload(),
+                      )
+                    : filteredList.isEmpty
+                        ? EmptyView(
+                            icon: Icons.notifications_off_outlined,
+                            title: 'لا توجد إشعارات في هذا التصنيف',
+                            actionLabel: _selectedFilter == 'الكل'
+                                ? null
+                                : 'عرض الكل',
+                            onAction: _selectedFilter == 'الكل'
+                                ? null
+                                : () => setState(() => _selectedFilter = 'الكل'),
+                          )
+                        : RefreshIndicator(
+                            color: AppColors.primary,
+                            onRefresh: () async {
+                              await notificationsProvider?.reload();
+                            },
+                            child: ListView.builder(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: filteredList.length,
+                              itemBuilder: (context, index) {
+                                final item = filteredList[index];
+                                return _NotificationCard(
+                                  item: item,
+                                  cardColor: _cardColor(isDark, item.type),
+                                  icon: _iconFor(item.type),
+                                  iconColor: _iconColor(item.type),
+                                  actionLabel: _actionLabel(item),
+                                  onTap: () => _openNotification(item),
+                                  onDelete: () => _confirmDelete(item),
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  CircleAvatar(
-                                    backgroundColor: Colors.white,
-                                    child: Icon(item.icon, color: iconColor(item.type)),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.title,
-                                          style: theme.textTheme.titleMedium?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          item.message,
-                                          style: theme.textTheme.bodyMedium?.copyWith(
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (!item.isRead)
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.primary,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    item.time,
-                                    style: theme.textTheme.labelMedium?.copyWith(
-                                      color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => openNotification(item),
-                                    child: Text(
-                                      actionLabel(item),
-                                      style: TextStyle(
-                                        color: iconColor(item.type),
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
-                                        fontFamily: 'Cairo',
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
           ),
         ],
       ),
@@ -537,9 +548,153 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           const SizedBox(width: 4),
           Text(
             text,
-            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _NotificationCard extends StatelessWidget {
+  final NotificationModel item;
+  final Color cardColor;
+  final IconData icon;
+  final Color iconColor;
+  final String actionLabel;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const _NotificationCard({
+    required this.item,
+    required this.cardColor,
+    required this.icon,
+    required this.iconColor,
+    required this.actionLabel,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: item.isRead
+              ? (isDark ? AppColors.darkBorder : AppColors.border)
+              : AppColors.primary,
+          width: item.isRead ? 1.0 : 1.5,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  backgroundColor: theme.colorScheme.surface,
+                  child: Icon(icon, color: iconColor),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.body,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!item.isRead)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(top: 6, left: 4),
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(Icons.more_vert_rounded, size: 20),
+                  onSelected: (value) {
+                    if (value == 'delete') {
+                      onDelete();
+                    } else if (value == 'read') {
+                      onTap();
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'read',
+                      child: Text('تحديد كمقروء'),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(
+                        'حذف الإشعار',
+                        style: TextStyle(color: AppColors.error),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  item.timestamp,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.textSecondary,
+                    fontSize: 11,
+                  ),
+                ),
+                TextButton(
+                  onPressed: onTap,
+                  child: Text(
+                    actionLabel,
+                    style: TextStyle(
+                      color: iconColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontFamily: 'Cairo',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -572,9 +727,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeTrackColor: AppColors.primary,
                   onChanged: (value) {
                     AppSounds.playClick();
-                    setState(() {
-                      AppSettings.notificationsEnabled = value;
-                    });
+                    setState(() => AppSettings.notificationsEnabled = value);
                   },
                 ),
                 const Divider(height: 1),
@@ -585,9 +738,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeTrackColor: AppColors.primary,
                   onChanged: (value) {
                     AppSounds.playClick();
-                    setState(() {
-                      AppSettings.urgentAlertsEnabled = value;
-                    });
+                    setState(() => AppSettings.urgentAlertsEnabled = value);
                   },
                 ),
                 const Divider(height: 1),
@@ -597,9 +748,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: AppSettings.soundEnabled,
                   activeTrackColor: AppColors.primary,
                   onChanged: (value) {
-                    setState(() {
-                      AppSettings.soundEnabled = value;
-                    });
+                    setState(() => AppSettings.soundEnabled = value);
                   },
                 ),
               ],
