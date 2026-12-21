@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>لايف ستريم أسوان - البداية والترحيب</title>
+<!-- Google Fonts & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#e5e2e1",
+            "error-container": "#ffdad6",
+            "surface-tint": "#ba1a20",
+            "on-error": "#ffffff",
+            "secondary": "#b51a1b",
+            "on-secondary-fixed-variant": "#93000b",
+            "surface-container-low": "#f6f3f2",
+            "tertiary-fixed": "#a3f69c",
+            "on-secondary-fixed": "#410002",
+            "secondary-fixed": "#ffdad6",
+            "on-tertiary-container": "#d8ffd0",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#410003",
+            "surface-container-high": "#eae7e7",
+            "on-tertiary-fixed": "#002204",
+            "tertiary-container": "#307f34",
+            "inverse-primary": "#ffb3ac",
+            "on-surface": "#1b1c1c",
+            "surface": "#fcf9f8",
+            "secondary-container": "#d93630",
+            "tertiary-fixed-dim": "#88d982",
+            "on-background": "#1b1c1c",
+            "primary-fixed": "#ffdad6",
+            "primary-container": "#d32f2f",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#ffb3ac",
+            "on-error-container": "#93000a",
+            "surface-container": "#f0eded",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#e5e2e1",
+            "tertiary": "#11651d",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#e4beba",
+            "on-primary-container": "#fff2f0",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#dcd9d9",
+            "on-primary-fixed-variant": "#930010",
+            "background": "#fcf9f8",
+            "primary": "#af101a",
+            "inverse-on-surface": "#f3f0ef",
+            "on-secondary-container": "#fffbff",
+            "inverse-surface": "#303030",
+            "surface-bright": "#fcf9f8",
+            "on-tertiary-fixed-variant": "#005312",
+            "outline": "#8f6f6c",
+            "secondary-fixed-dim": "#ffb4ab",
+            "on-surface-variant": "#5b403d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "display-lg": ["Noto Sans"],
+            "headline-md": ["Noto Sans"],
+            "title-lg": ["Noto Sans"],
+            "title-md": ["Noto Sans"],
+            "label-sm": ["Noto Sans"],
+            "label-lg": ["Noto Sans"],
+            "label-md": ["Noto Sans"],
+            "body-lg": ["Noto Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "38px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "display-lg": ["36px", { "lineHeight": "48px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Noto Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .slide-transition {
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-low text-on-surface antialiased min-h-screen flex justify-center items-center p-0 md:p-6 selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Mobile Frame Container (iPhone 14 proportions: 390px x 844px) -->
+<main class="w-full max-w-[390px] h-[844px] bg-surface relative flex flex-col justify-between overflow-hidden shadow-2xl md:rounded-3xl border border-surface-container-high select-none">
+<!-- Ambient Red Gradient Glow at top -->
+<div class="absolute -top-24 -right-16 w-72 h-72 bg-primary-fixed-dim/30 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute top-20 -left-20 w-64 h-64 bg-secondary-fixed/40 rounded-full blur-2xl pointer-events-none"></div>
+<!-- Header & Top Branding (Splash Anchor) -->
+<header class="pt-8 px-6 z-10 flex flex-col items-center text-center">
+<!-- Status pill badge -->
+<div class="inline-flex items-center gap-1.5 px-3 py-1 bg-primary-fixed text-primary rounded-full mb-3 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-ping"></span>
+<span class="font-label-md text-label-md font-bold">شبكة طوارئ أسوان الموحدة</span>
+</div>
+<!-- Main Logo & Pulse Animation Icon -->
+<div class="flex items-center gap-2 mb-1.5">
+<div class="w-11 h-11 rounded-xl bg-primary-container flex items-center justify-center text-on-primary shadow-md shadow-primary/20">
+<span class="material-symbols-outlined text-[26px]" style="font-variation-settings: 'FILL' 1;">vital_signs</span>
+</div>
+<div class="text-right">
+<h1 class="font-headline-md text-headline-md text-primary tracking-tight leading-none">
+            لايف ستريم
+          </h1>
+<span class="text-on-surface-variant font-label-md text-label-md">LifeStream Aswan</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-[280px]">
+        شبكة التبرع بالدم الموحدة والذكية بمحافظة أسوان
+      </p>
+</header>
+<!-- Carousel & Visual Card Area -->
+<section class="flex-1 px-4 py-2 flex flex-col justify-center z-10 relative">
+<!-- High-End Visual Card with Atmospheric Lighting -->
+<div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant/80 relative overflow-hidden mb-3">
+<!-- Visual Presentation Image -->
+<div class="relative w-full h-44 rounded-xl overflow-hidden mb-3 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A clean, modern medical setting in Upper Egypt featuring compassionate healthcare professionals and blood donation equipment. Soft natural light bathes the room with clean white hospital walls and gentle crimson and deep red medical accents. A digital pulse line graphic hovers softly in high-key atmospheric lighting, representing unity, life preservation, and modern community solidarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwI82as2biyqJwev91z6tm_OsoTnWHCAKBDSHiO99YcUJSAIXENJaD8bitoEMRtkA4VlwUjpWsilHaJqSKGcdKuAetc39Zw4NnNVwlSlQTtyV93M81vHgrZS6BByo6ip3AFFCx_GOJHzcQvfD5xRFfXuu0C9G5vmRILvlalAi89f9WAkt7JOvzXhw6jhkiMLyqQW6wPb_9GeRRkIEgmDt29Wu7j_I85iGDxlL0i0A"/>
+<div class="absolute inset-0 bg-gradient-to-t from-on-surface/70 via-transparent to-transparent flex items-end p-3">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface/90 backdrop-blur-sm text-primary font-label-md text-label-md shadow-sm">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">location_on</span>
+              تغطية شاملة لكل مدن أسوان
+            </span>
+</div>
+</div>
+<!-- Slider Content Container -->
+<div class="relative min-h-[92px]">
+<!-- Slide 1 (Active by default) -->
+<div class="slide-content text-center transition-all duration-300 opacity-100 block" id="slide-0">
+<div class="inline-flex items-center justify-center gap-1.5 text-primary mb-1">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">favorite</span>
+<h2 class="font-title-lg text-title-lg text-on-surface">أنقذ حياة بضغطة زر</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              كل قطرة دم تعني حياة جديدة وأملاً لمريض في مستشفيات أسوان الجامعية ومستشفى كوم أمبو وإدفو.
+            </p>
+</div>
+<!-- Slide 2 -->
+<div class="slide-content text-center transition-all duration-300 opacity-0 hidden" id="slide-1">
+<div class="inline-flex items-center justify-center gap-1.5 text-primary mb-1">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">radar</span>
+<h2 class="font-title-lg text-title-lg text-on-surface">متبرعون بالقرب منك</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              خريطة تفاعلية ذكية وشبكة متطوعين جاهزون للاستجابة السريعة لحالات الطوارئ الحرجة في دقائق معدودة.
+            </p>
+</div>
+<!-- Slide 3 -->
+<div class="slide-content text-center transition-all duration-300 opacity-0 hidden" id="slide-2">
+<div class="inline-flex items-center justify-center gap-1.5 text-primary mb-1">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<h2 class="font-title-lg text-title-lg text-on-surface">بيانات آمنة وموثوقة</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              ربط مباشر وسري يخضع للإشراف التام من بنوك الدم الإقليمية والمعايير الطبية المعتمدة بأسوان.
+            </p>
+</div>
+</div>
+<!-- Carousel Indicators (Pills & Dots) -->
+<div class="flex justify-center items-center gap-2 mt-3" id="indicator-group">
+<button aria-label="الشريحة الأولى" class="indicator-dot w-6 h-2 rounded-full bg-primary-container transition-all duration-300" onclick="setSlide(0)"></button>
+<button aria-label="الشريحة الثانية" class="indicator-dot w-2 h-2 rounded-full bg-surface-variant transition-all duration-300" onclick="setSlide(1)"></button>
+<button aria-label="الشريحة الثالثة" class="indicator-dot w-2 h-2 rounded-full bg-surface-variant transition-all duration-300" onclick="setSlide(2)"></button>
+</div>
+</div>
+</section>
+<!-- Bottom Actions & Controls -->
+<footer class="px-5 pb-5 z-10 flex flex-col gap-2.5">
+<!-- Primary Action Button -->
+<button class="w-full h-12 bg-primary-container hover:bg-secondary active:scale-[0.98] text-on-primary rounded-full font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-md transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">bloodtype</span>
+<span>ابدأ الآن كمتبرع</span>
+</button>
+<!-- Outlined Action Button -->
+<button class="w-full h-12 bg-transparent hover:bg-primary-fixed/40 active:scale-[0.98] border-[1.5px] border-primary-container text-primary rounded-full font-label-lg text-label-lg flex items-center justify-center gap-2 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-xl">login</span>
+<span>تسجيل الدخول</span>
+</button>
+<!-- Guest / Emergency Mode Link -->
+<div class="text-center pt-1">
+<button class="text-on-surface-variant hover:text-primary font-label-md text-label-md inline-flex items-center gap-1 transition-colors group" type="button">
+<span>تخطي والتصفح كزائر للطوارئ</span>
+<span class="material-symbols-outlined text-base group-hover:-translate-x-1 transition-transform">arrow_back</span>
+</button>
+</div>
+<!-- Trust & Medical Affiliation Badge -->
+<div class="mt-1 pt-2 border-t border-surface-variant/60 flex items-center justify-center gap-1.5 text-on-surface-variant/80">
+<span class="material-symbols-outlined text-[15px] text-tertiary" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span class="font-label-sm text-label-sm font-semibold">
+          بإشراف بنك الدم الإقليمي بمحافظة أسوان
+        </span>
+</div>
+</footer>
+</main>
+<!-- Carousel Interaction Logic -->
+<script>
+    let currentSlide = 0;
+    const totalSlides = 3;
+    let autoSlideInterval;
+
+    function setSlide(index) {
+      currentSlide = index;
+      for (let i = 0; i < totalSlides; i++) {
+        const slide = document.getElementById(`slide-${i}`);
+        const indicator = document.querySelectorAll('#indicator-group .indicator-dot')[i];
+        
+        if (i === index) {
+          slide.classList.remove('hidden', 'opacity-0');
+          slide.classList.add('block', 'opacity-100');
+          
+          indicator.classList.remove('w-2', 'bg-surface-variant');
+          indicator.classList.add('w-6', 'bg-primary-container');
+        } else {
+          slide.classList.add('hidden', 'opacity-0');
+          slide.classList.remove('block', 'opacity-100');
+          
+          indicator.classList.remove('w-6', 'bg-primary-container');
+          indicator.classList.add('w-2', 'bg-surface-variant');
+        }
+      }
+    }
+
+    function startAutoSlide() {
+      autoSlideInterval = setInterval(() => {
+        const nextSlide = (currentSlide + 1) % totalSlides;
+        setSlide(nextSlide);
+      }, 4200);
+    }
+
+    startAutoSlide();
+
+    // Pause autoslide on mouse hover / touch interaction
+    const mainCard = document.querySelector('main');
+    mainCard.addEventListener('mouseenter', () => clearInterval(autoSlideInterval));
+    mainCard.addEventListener('mouseleave', () => startAutoSlide());
+    mainCard.addEventListener('touchstart', () => clearInterval(autoSlideInterval), { passive: true });
+    mainCard.addEventListener('touchend', () => startAutoSlide(), { passive: true });
+  </script>
+</body></html>

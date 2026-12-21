@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>نبض الحياة - أسوان | تسجيل متبرع جديد</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#e5e2e1",
+            "error-container": "#ffdad6",
+            "surface-tint": "#ba1a20",
+            "on-error": "#ffffff",
+            "secondary": "#b51a1b",
+            "on-secondary-fixed-variant": "#93000b",
+            "surface-container-low": "#f6f3f2",
+            "tertiary-fixed": "#a3f69c",
+            "on-secondary-fixed": "#410002",
+            "secondary-fixed": "#ffdad6",
+            "on-tertiary-container": "#d8ffd0",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#410003",
+            "surface-container-high": "#eae7e7",
+            "on-tertiary-fixed": "#002204",
+            "tertiary-container": "#307f34",
+            "inverse-primary": "#ffb3ac",
+            "on-surface": "#1b1c1c",
+            "surface": "#fcf9f8",
+            "secondary-container": "#d93630",
+            "tertiary-fixed-dim": "#88d982",
+            "on-background": "#1b1c1c",
+            "primary-fixed": "#ffdad6",
+            "primary-container": "#d32f2f",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#ffb3ac",
+            "on-error-container": "#93000a",
+            "surface-container": "#f0eded",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#e5e2e1",
+            "tertiary": "#11651d",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#e4beba",
+            "on-primary-container": "#fff2f0",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#dcd9d9",
+            "on-primary-fixed-variant": "#930010",
+            "background": "#fcf9f8",
+            "primary": "#af101a",
+            "inverse-on-surface": "#f3f0ef",
+            "on-secondary-container": "#fffbff",
+            "inverse-surface": "#303030",
+            "surface-bright": "#fcf9f8",
+            "on-tertiary-fixed-variant": "#005312",
+            "outline": "#8f6f6c",
+            "secondary-fixed-dim": "#ffb4ab",
+            "on-surface-variant": "#5b403d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "display-lg": ["Noto Sans"],
+            "headline-md": ["Noto Sans"],
+            "title-lg": ["Noto Sans"],
+            "title-md": ["Noto Sans"],
+            "label-sm": ["Noto Sans"],
+            "label-lg": ["Noto Sans"],
+            "label-md": ["Noto Sans"],
+            "body-lg": ["Noto Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "38px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "display-lg": ["36px", { "lineHeight": "48px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    input[type="radio"]:checked + label {
+      border-color: #d32f2f;
+      background-color: #ffdad6;
+      color: #af101a;
+      font-weight: 700;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased min-h-screen selection:bg-primary-fixed selection:text-on-primary-fixed flex flex-col justify-between">
+<!-- Mobile Wrapper Canvas -->
+<main class="w-full max-w-lg mx-auto flex flex-col min-h-screen bg-surface shadow-sm">
+<!-- Top App Bar (Task-Focused / Linear Authentication flow with back button) -->
+<header class="flex justify-between items-center w-full px-4 h-16 max-w-lg mx-auto bg-surface shadow-sm sticky top-0 z-30">
+<button aria-label="الرجوع" class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container-high transition-colors active:scale-95 duration-150" type="button">
+<span class="material-symbols-outlined transform rotate-180" data-icon="arrow_forward">arrow_forward</span>
+</button>
+<!-- Brand Micro Anchor -->
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="bloodtype" style="font-variation-settings: 'FILL' 1;">bloodtype</span>
+</div>
+<span class="text-title-lg font-title-lg text-primary tracking-tight font-bold">نبض الحياة - أسوان</span>
+</div>
+<!-- Emergency Hotline Quick Access -->
+<button aria-label="طوارئ أسوان" class="w-10 h-10 flex items-center justify-center rounded-full text-primary hover:bg-primary-fixed transition-colors active:scale-95 duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="phone_in_talk">phone_in_talk</span>
+</button>
+</header>
+<!-- Main Content Container -->
+<div class="px-margin pt-space-md pb-space-xl flex-1 flex flex-col gap-space-lg">
+<!-- Hero Header Section -->
+<section class="flex flex-col gap-space-xs text-right">
+<div class="inline-flex items-center self-start gap-space-xs bg-primary-fixed text-primary px-3 py-1 rounded-full text-label-md font-label-md">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span>منظومة بنوك الدم التفاعلية بأسوان</span>
+</div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface font-bold tracking-tight mt-1">
+          انضم إلى شبكة منقذي الحياة في أسوان
+        </h1>
+<p class="text-body-md font-body-md text-on-surface-variant leading-relaxed">
+          دقائق من وقتك تمنح أملاً وفرصة نجاة لمريض في مستشفيات أسوان الجامعي، التأمين الصحي، ومراكز المحافظة.
+        </p>
+</section>
+<!-- Auth Switcher Segmented Control (Tabs) -->
+<nav aria-label="تبويبات الحساب" class="p-1 bg-surface-container rounded-xl flex items-center shadow-inner">
+<button class="flex-1 py-2.5 rounded-lg text-title-md font-title-md text-on-surface-variant transition-all text-center" type="button">
+          تسجيل الدخول
+        </button>
+<button class="flex-1 py-2.5 rounded-lg bg-surface text-primary shadow-sm font-bold text-title-md font-title-md text-center" type="button">
+          حساب متبرع جديد
+        </button>
+</nav>
+<!-- Registration Form -->
+<form class="flex flex-col gap-space-md">
+<!-- 1. Full Name Field -->
+<div class="flex flex-col gap-1.5">
+<label class="text-label-lg font-label-lg text-on-surface flex items-center gap-space-xs" for="fullName">
+<span>الاسم الرباعي بالكامل</span>
+<span class="text-primary font-bold">*</span>
+</label>
+<div class="relative flex items-center">
+<span class="absolute right-3.5 text-on-surface-variant pointer-events-none material-symbols-outlined text-[20px]" data-icon="person">person</span>
+<input class="w-full h-12 pr-11 pl-4 bg-surface-container-lowest border border-surface-variant rounded-xl text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-all" id="fullName" name="fullName" placeholder="مثال: أحمد محمود علي الأسواني" required="" type="text"/>
+</div>
+</div>
+<!-- 2. Mobile Phone Field -->
+<div class="flex flex-col gap-1.5">
+<div class="flex justify-between items-center">
+<label class="text-label-lg font-label-lg text-on-surface flex items-center gap-space-xs" for="phone">
+<span>رقم الهاتف المحمول</span>
+<span class="text-primary font-bold">*</span>
+</label>
+<span class="text-label-sm font-label-sm text-primary flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]" data-icon="emergency">emergency</span>
+              لاستقبال استغاثات الطوارئ
+            </span>
+</div>
+<div class="relative flex items-center">
+<span class="absolute right-3.5 text-on-surface-variant pointer-events-none material-symbols-outlined text-[20px]" data-icon="call">call</span>
+<input class="w-full h-12 pr-11 pl-20 bg-surface-container-lowest border border-surface-variant rounded-xl text-body-md font-body-md text-on-surface text-right focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-all tracking-wider" dir="ltr" id="phone" name="phone" placeholder="01012345678" required="" type="tel"/>
+<div class="absolute left-3 flex items-center gap-1 text-on-surface-variant border-r border-surface-variant pr-2 text-label-md font-label-md" dir="ltr">
+<span class="text-base leading-none">🇪🇬</span>
+<span>+20</span>
+</div>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">يتم استخدام رقمك فقط لإرسال إشعارات احتياج الفصيلة العاجلة.</span>
+</div>
+<!-- 3. City / Center Dropdown -->
+<div class="flex flex-col gap-1.5">
+<label class="text-label-lg font-label-lg text-on-surface flex items-center gap-space-xs" for="city">
+<span>المركز / المدينة بمحافظة أسوان</span>
+<span class="text-primary font-bold">*</span>
+</label>
+<div class="relative flex items-center">
+<span class="absolute right-3.5 text-on-surface-variant pointer-events-none material-symbols-outlined text-[20px]" data-icon="location_city">location_city</span>
+<select class="w-full h-12 pr-11 pl-10 bg-surface-container-lowest border border-surface-variant rounded-xl text-body-md font-body-md text-on-surface appearance-none focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-all" id="city" name="city" required="">
+<option disabled="" selected="" value="">اختر المركز الأقرب لسكنك</option>
+<option value="aswan">مدينة أسوان (العاصمة)</option>
+<option value="kom_ombo">مركز كوم أمبو</option>
+<option value="edfu">مركز إدفو</option>
+<option value="nasr_el_nuba">مركز نصر النوبة</option>
+<option value="daraw">مركز دراو</option>
+</select>
+<span class="absolute left-3.5 text-on-surface-variant pointer-events-none material-symbols-outlined" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+<!-- 4. Blood Type Selector (Chips) -->
+<div class="flex flex-col gap-2 pt-1">
+<div class="flex justify-between items-center">
+<label class="text-label-lg font-label-lg text-on-surface flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]" data-icon="opacity">opacity</span>
+<span>فصيلة الدم</span>
+<span class="text-primary font-bold">*</span>
+</label>
+<span class="text-label-sm font-label-sm text-on-surface-variant">اختر فصيلتك بدقة</span>
+</div>
+<!-- Radio Chip Grid -->
+<div class="grid grid-cols-4 gap-2">
+<!-- A+ -->
+<div>
+<input checked="" class="hidden" id="bt-a-pos" name="bloodType" type="radio" value="A+"/>
+<label class="flex items-center justify-center h-11 border border-surface-variant bg-surface-container-lowest rounded-full cursor-pointer text-title-md font-title-md text-on-surface transition-all active:scale-95 duration-150" for="bt-a-pos">
+                A+
+              </label>
+</div>
+<!-- A- -->
+<div>
+<input class="hidden" id="bt-a-neg" name="bloodType" type="radio" value="A-"/>
+<label class="flex items-center justify-center h-11 border border-surface-variant bg-surface-container-lowest rounded-full cursor-pointer text-title-md font-title-md text-on-surface transition-all active:scale-95 duration-150" for="bt-a-neg">
+                A-
+              </label>
+</div>
+<!-- B+ -->
+<div>
+<input class="hidden" id="bt-b-pos" name="bloodType" type="radio" value="B+"/>
+<label class="flex items-center justify-center h-11 border border-surface-variant bg-surface-container-lowest rounded-full cursor-pointer text-title-md font-title-md text-on-surface transition-all active:scale-95 duration-150" for="bt-b-pos">
+                B+
+              </label>
+</div>
+<!-- B- -->
+<div>
+<input class="hidden" id="bt-b-neg" name="bloodType" type="radio" value="B-"/>
+<label class="flex items-center justify-center h-11 border border-surface-variant bg-surface-container-lowest rounded-full cursor-pointer text-title-md font-title-md text-on-surface transition-all active:scale-95 duration-150" for="bt-b-neg">
+                B-
+              </label>
+</div>
+<!-- AB+ -->
+<div>
+<input class="hidden" id="bt-ab-pos" name="bloodType" type="radio" value="AB+"/>
+<label class="flex items-center justify-center h-11 border border-surface-variant bg-surface-container-lowest rounded-full cursor-pointer text-title-md font-title-md text-on-surface transition-all active:scale-95 duration-150" for="bt-ab-pos">
+                AB+
+              </label>
+</div>
+<!-- AB- -->
+<div>
+<input class="hidden" id="bt-ab-neg" name="bloodType" type="radio" value="AB-"/>
+<label class="flex items-center justify-center h-11 border border-surface-variant bg-surface-container-lowest rounded-full cursor-pointer text-title-md font-title-md text-on-surface transition-all active:scale-95 duration-150" for="bt-ab-neg">
+                AB-
+              </label>
+</div>
+<!-- O+ -->
+<div>
+<input class="hidden" id="bt-o-pos" name="bloodType" type="radio" value="O+"/>
+<label class="flex items-center justify-center h-11 border border-surface-variant bg-surface-container-lowest rounded-full cursor-pointer text-title-md font-title-md text-on-surface transition-all active:scale-95 duration-150" for="bt-o-pos">
+                O+
+              </label>
+</div>
+<!-- O- -->
+<div>
+<input class="hidden" id="bt-o-neg" name="bloodType" type="radio" value="O-"/>
+<label class="flex items-center justify-center h-11 border border-surface-variant bg-surface-container-lowest rounded-full cursor-pointer text-title-md font-title-md text-on-surface transition-all active:scale-95 duration-150" for="bt-o-neg">
+                O-
+              </label>
+</div>
+</div>
+</div>
+<!-- 5. Age & Weight Physical Metrics (Dual Column Bento Card) -->
+<div class="grid grid-cols-2 gap-space-sm pt-1">
+<!-- Age -->
+<div class="flex flex-col gap-1.5">
+<label class="text-label-lg font-label-lg text-on-surface flex items-center gap-1" for="age">
+<span>العمر</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">(سنة)</span>
+<span class="text-primary font-bold">*</span>
+</label>
+<div class="relative flex items-center">
+<span class="absolute right-3.5 text-on-surface-variant pointer-events-none material-symbols-outlined text-[18px]" data-icon="calendar_month">calendar_month</span>
+<input class="w-full h-12 pr-10 pl-3 bg-surface-container-lowest border border-surface-variant rounded-xl text-body-md font-body-md text-on-surface focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-all text-center" id="age" max="65" min="18" name="age" placeholder="26" required="" type="number"/>
+</div>
+</div>
+<!-- Weight -->
+<div class="flex flex-col gap-1.5">
+<label class="text-label-lg font-label-lg text-on-surface flex items-center gap-1" for="weight">
+<span>الوزن التقريبي</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">(كجم)</span>
+<span class="text-primary font-bold">*</span>
+</label>
+<div class="relative flex items-center">
+<span class="absolute right-3.5 text-on-surface-variant pointer-events-none material-symbols-outlined text-[18px]" data-icon="monitor_weight">monitor_weight</span>
+<input class="w-full h-12 pr-10 pl-3 bg-surface-container-lowest border border-surface-variant rounded-xl text-body-md font-body-md text-on-surface focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-all text-center" id="weight" max="200" min="50" name="weight" placeholder="72" required="" type="number"/>
+</div>
+</div>
+</div>
+<!-- 6. Last Donation Date -->
+<div class="flex flex-col gap-2 pt-1">
+<label class="text-label-lg font-label-lg text-on-surface flex items-center gap-space-xs" for="lastDonation">
+<span>تاريخ آخر تبرع بالدم</span>
+</label>
+<div class="relative flex items-center">
+<span class="absolute right-3.5 text-on-surface-variant pointer-events-none material-symbols-outlined text-[20px]" data-icon="event_repeat">event_repeat</span>
+<input class="w-full h-12 pr-11 pl-4 bg-surface-container-lowest border border-surface-variant rounded-xl text-body-md font-body-md text-on-surface focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-all" id="lastDonation" name="lastDonation" type="date"/>
+</div>
+<div class="flex items-center gap-2 mt-1">
+<input class="w-4 h-4 rounded text-primary border-surface-variant focus:ring-primary-container" id="neverDonated" type="checkbox"/>
+<label class="text-body-md font-body-md text-on-surface-variant cursor-pointer" for="neverDonated">
+              لم أقم بالتبرع بالدم من قبل (سيكون هذا تبرعي الأول)
+            </label>
+</div>
+</div>
+<!-- 7. Health Pledge & Declaration Card -->
+<div class="bg-surface-container-low border border-outline-variant/50 rounded-xl p-space-md flex items-start gap-space-sm mt-1">
+<input class="mt-1 w-4 h-4 rounded text-primary border-surface-variant focus:ring-primary-container flex-shrink-0" id="healthPledge" name="healthPledge" required="" type="checkbox"/>
+<label class="text-body-md font-body-md text-on-surface leading-normal cursor-pointer select-none" for="healthPledge">
+            أقر بأهليتي الصحية للتبرع بالدم وخلوّي من الأمراض المزمنة والموانع الطبية المؤقتة، وموافقتي على التواصل معي عند الحاجة لفصيلتي.
+          </label>
+</div>
+<!-- Primary Action CTA Button -->
+<div class="pt-2">
+<button class="w-full min-h-[48px] h-12 rounded-full bg-primary-container hover:bg-secondary text-on-primary font-title-md text-title-md font-semibold flex items-center justify-center gap-space-sm shadow-md active:scale-95 duration-150 transition-all" type="submit">
+<span class="material-symbols-outlined text-[20px]" data-icon="favorite" style="font-variation-settings: 'FILL' 1;">favorite</span>
+<span>تأكيد التسجيل والانضمام للشبكة</span>
+</button>
+</div>
+</form>
+<!-- Hospital Staff / Medical Staff Gateway Link -->
+<footer class="mt-auto pt-space-lg pb-4 text-center border-t border-surface-variant">
+<p class="text-body-md font-body-md text-on-surface-variant">
+          هل أنت ممثل مستشفى أو بنك دم حكومي؟
+        </p>
+<a class="inline-flex items-center gap-1 mt-1 text-primary hover:text-secondary font-title-md text-title-md font-bold transition-colors" href="#medical-login">
+<span>تسجيل الدخول الطبي المعتمد</span>
+<span class="material-symbols-outlined text-[18px] transform rotate-180" data-icon="arrow_right_alt">arrow_right_alt</span>
+</a>
+</footer>
+</div>
+</main>
+<script>
+    // Logic for 'Never Donated' checkbox disabling date input
+    const neverDonatedCheck = document.getElementById('neverDonated');
+    const lastDonationInput = document.getElementById('lastDonation');
+
+    if (neverDonatedCheck && lastDonationInput) {
+      neverDonatedCheck.addEventListener('change', (e) => {
+        if (e.target.checked) {
+          lastDonationInput.value = '';
+          lastDonationInput.disabled = true;
+          lastDonationInput.classList.add('opacity-50', 'bg-surface-container');
+        } else {
+          lastDonationInput.disabled = false;
+          lastDonationInput.classList.remove('opacity-50', 'bg-surface-container');
+        }
+      });
+    }
+  </script>
+</body></html>

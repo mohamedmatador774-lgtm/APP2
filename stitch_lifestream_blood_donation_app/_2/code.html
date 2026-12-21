@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>نبض الحياة - أسوان</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;family=Noto+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed-variant": "#005312",
+            "tertiary-container": "#307f34",
+            "primary": "#af101a",
+            "on-primary-fixed": "#410003",
+            "surface-dim": "#dcd9d9",
+            "secondary-fixed": "#ffdad6",
+            "surface-container-highest": "#e5e2e1",
+            "inverse-surface": "#303030",
+            "surface-container": "#f0eded",
+            "surface": "#fcf9f8",
+            "on-secondary": "#ffffff",
+            "on-primary-container": "#fff2f0",
+            "on-secondary-container": "#fffbff",
+            "on-tertiary-container": "#d8ffd0",
+            "secondary": "#b51a1b",
+            "on-surface": "#1b1c1c",
+            "surface-container-low": "#f6f3f2",
+            "surface-bright": "#fcf9f8",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "on-surface-variant": "#5b403d",
+            "tertiary-fixed": "#a3f69c",
+            "on-tertiary-fixed": "#002204",
+            "outline": "#8f6f6c",
+            "secondary-container": "#d93630",
+            "surface-container-lowest": "#ffffff",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "surface-tint": "#ba1a20",
+            "primary-container": "#d32f2f",
+            "inverse-on-surface": "#f3f0ef",
+            "on-secondary-fixed": "#410002",
+            "tertiary-fixed-dim": "#88d982",
+            "on-primary-fixed-variant": "#930010",
+            "surface-variant": "#e5e2e1",
+            "outline-variant": "#e4beba",
+            "tertiary": "#11651d",
+            "inverse-primary": "#ffb3ac",
+            "primary-fixed-dim": "#ffb3ac",
+            "background": "#fcf9f8",
+            "primary-fixed": "#ffdad6",
+            "on-secondary-fixed-variant": "#93000b",
+            "surface-container-high": "#eae7e7",
+            "secondary-fixed-dim": "#ffb4ab",
+            "on-background": "#1b1c1c",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "margin": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Cairo", "Noto Sans"],
+            "body-lg": ["Cairo", "Noto Sans"],
+            "title-lg": ["Cairo", "Noto Sans"],
+            "title-md": ["Cairo", "Noto Sans"],
+            "body-md": ["Cairo", "Noto Sans"],
+            "label-sm": ["Cairo", "Noto Sans"],
+            "headline-lg": ["Cairo", "Noto Sans"],
+            "label-lg": ["Cairo", "Noto Sans"],
+            "label-md": ["Cairo", "Noto Sans"],
+            "display-lg": ["Cairo", "Noto Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", {"lineHeight": "32px", "fontWeight": "700"}],
+            "body-lg": ["16px", {"lineHeight": "26px", "fontWeight": "400"}],
+            "title-lg": ["18px", {"lineHeight": "26px", "fontWeight": "700"}],
+            "title-md": ["16px", {"lineHeight": "24px", "fontWeight": "600"}],
+            "body-md": ["14px", {"lineHeight": "22px", "fontWeight": "400"}],
+            "label-sm": ["10px", {"lineHeight": "14px", "fontWeight": "400"}],
+            "headline-lg": ["28px", {"lineHeight": "38px", "fontWeight": "700"}],
+            "label-lg": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+            "label-md": ["12px", {"lineHeight": "18px", "fontWeight": "600"}],
+            "display-lg": ["36px", {"lineHeight": "48px", "fontWeight": "700"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Cairo', 'Noto Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background-color: #fcf9f8;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 1rem);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex justify-center selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Mobile Frame Container (Max 430px / 390x844 responsive viewport) -->
+<div class="w-full max-w-[430px] min-h-screen bg-background relative flex flex-col pb-24 shadow-sm">
+<!-- Top App Bar (From Shared Components JSON) -->
+<header class="bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-4 h-16 max-w-lg mx-auto">
+<!-- Leading Icon & Location Trigger -->
+<button class="flex items-center gap-1.5 py-1 px-2.5 rounded-full hover:bg-surface-container-high dark:hover:bg-surface-variant transition-colors active:scale-95 transition-transform duration-150 text-on-surface">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary text-[20px]" data-icon="location_on">location_on</span>
+<span class="font-label-lg text-label-lg text-on-surface">أسوان، مصر</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]" data-icon="expand_more">expand_more</span>
+</button>
+<!-- Brand Title Anchor -->
+<div class="font-title-lg text-title-lg text-primary dark:text-inverse-primary tracking-tight">
+          نبض الحياة - أسوان
+        </div>
+<!-- Trailing Notification Button with Pulse Badge -->
+<button class="relative p-2 rounded-full hover:bg-surface-container-high dark:hover:bg-surface-variant transition-colors active:scale-95 transition-transform duration-150 text-on-surface-variant">
+<span class="material-symbols-outlined text-[24px]" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-4 pt-3 space-y-5">
+<!-- User Greeting & Real-time Status -->
+<div class="flex items-center justify-between">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">أهلاً بك، أحمد 👋</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">مستعد لإنقاذ حياة اليوم في أسوان؟</p>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container-lowest border border-outline-variant px-2.5 py-1 rounded-full shadow-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-tertiary">متصل الآن</span>
+</div>
+</div>
+<!-- Hero Banner (Rich Crimson Material Gradient Card) -->
+<section class="relative overflow-hidden rounded-xl bg-gradient-to-bl from-primary to-secondary p-5 text-on-primary shadow-md">
+<!-- Ambient decorative droplet shape -->
+<div class="absolute -left-10 -bottom-10 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+<div class="absolute -right-8 -top-8 w-28 h-28 bg-black/10 rounded-full blur-xl pointer-events-none"></div>
+<div class="relative z-10 space-y-3">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-on-primary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]" data-icon="emergency" data-weight="fill" style="font-variation-settings: 'FILL' 1;">emergency</span>
+<span>نداء مجتمعي عاجل</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-primary font-bold leading-tight">أنقذ حياة، تبرع بالدم اليوم</h2>
+<p class="font-body-md text-body-md text-on-primary-container opacity-95 mt-1 leading-snug">كل قطرة تفرق، انضم إلى شبكة المتبرعين في أسوان لدعم بنوك الدم ومستشفيات المحافظة.</p>
+</div>
+<!-- Dual CTAs -->
+<div class="flex items-center gap-2.5 pt-2">
+<button class="flex-1 bg-surface-container-lowest text-primary py-2.5 px-4 rounded-full font-label-lg text-label-lg shadow-sm hover:bg-surface-bright active:scale-95 transition-all text-center flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="volunteer_activism">volunteer_activism</span>
+<span>تبرع الآن</span>
+</button>
+<button class="flex-1 border border-white/80 bg-white/10 backdrop-blur-sm text-white py-2.5 px-4 rounded-full font-label-lg text-label-lg hover:bg-white/20 active:scale-95 transition-all text-center flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="add_alert">add_alert</span>
+<span>اطلب دم عاجل</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Live Statistics Grid (3 Tonal Elevation Cards) -->
+<section class="space-y-2">
+<div class="flex justify-between items-center">
+<h3 class="font-title-md text-title-md text-on-surface">إحصائيات المنظومة الحية</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="sync">sync</span>
+            محدث فورياً
+          </span>
+</div>
+<div class="grid grid-cols-3 gap-2.5">
+<!-- Stat 1 -->
+<div class="bg-surface-container-lowest border border-surface-container-highest rounded-xl p-3 flex flex-col items-center justify-center text-center shadow-sm hover:border-outline-variant transition-colors">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary flex items-center justify-center mb-1.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="location_city">location_city</span>
+</div>
+<span class="font-headline-md text-headline-md text-primary font-bold">50+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">منطقة مغطاة</span>
+</div>
+<!-- Stat 2 -->
+<div class="bg-surface-container-lowest border border-surface-container-highest rounded-xl p-3 flex flex-col items-center justify-center text-center shadow-sm hover:border-outline-variant transition-colors">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center mb-1.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="check_circle">check_circle</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface font-bold">1,200+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">عملية ناجحة</span>
+</div>
+<!-- Stat 3 -->
+<div class="bg-surface-container-lowest border border-surface-container-highest rounded-xl p-3 flex flex-col items-center justify-center text-center shadow-sm hover:border-outline-variant transition-colors">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center mb-1.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="group">group</span>
+</div>
+<span class="font-headline-md text-headline-md text-primary font-bold">2,500+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">متبرع مسجل</span>
+</div>
+</div>
+</section>
+<!-- Quick Action Buttons -->
+<section class="space-y-2">
+<h3 class="font-title-md text-title-md text-on-surface">خدمات سريعة</h3>
+<div class="grid grid-cols-4 gap-2">
+<!-- Action 1 -->
+<button class="bg-surface-container-lowest border border-surface-container-highest rounded-xl p-2.5 flex flex-col items-center justify-center gap-1.5 text-center hover:bg-surface-container-low active:scale-95 transition-all shadow-sm">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="search">search</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">بحث عن فصيلة</span>
+</button>
+<!-- Action 2 -->
+<button class="bg-surface-container-lowest border border-surface-container-highest rounded-xl p-2.5 flex flex-col items-center justify-center gap-1.5 text-center hover:bg-surface-container-low active:scale-95 transition-all shadow-sm">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="map">map</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">خريطة المشافي</span>
+</button>
+<!-- Action 3 -->
+<button class="bg-surface-container-lowest border border-surface-container-highest rounded-xl p-2.5 flex flex-col items-center justify-center gap-1.5 text-center hover:bg-surface-container-low active:scale-95 transition-all shadow-sm">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="sync_alt">sync_alt</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">توافق الفصائل</span>
+</button>
+<!-- Action 4 -->
+<button class="bg-primary-fixed border border-outline-variant rounded-xl p-2.5 flex flex-col items-center justify-center gap-1.5 text-center hover:bg-secondary-fixed active:scale-95 transition-all shadow-sm">
+<div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="emergency" data-weight="fill" style="font-variation-settings: 'FILL' 1;">emergency</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-bold leading-tight">طلب استغاثة</span>
+</button>
+</div>
+</section>
+<!-- Blood Types Quick Selector Chips -->
+<section class="space-y-2">
+<div class="flex justify-between items-center">
+<h3 class="font-title-md text-title-md text-on-surface">الفصائل الأكثر طلباً</h3>
+<span class="font-label-md text-label-md text-primary cursor-pointer hover:underline">عرض الكل</span>
+</div>
+<div class="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+<button class="px-3.5 py-1.5 rounded-full border border-primary bg-primary-fixed text-primary font-label-lg text-label-lg whitespace-nowrap shadow-sm">
+            الكل
+          </button>
+<button class="px-3.5 py-1.5 rounded-full border border-surface-container-highest bg-surface-container-lowest text-on-surface font-label-lg text-label-lg whitespace-nowrap hover:border-primary transition-colors">
+            O- (حرج)
+          </button>
+<button class="px-3.5 py-1.5 rounded-full border border-surface-container-highest bg-surface-container-lowest text-on-surface font-label-lg text-label-lg whitespace-nowrap hover:border-primary transition-colors">
+            A+
+          </button>
+<button class="px-3.5 py-1.5 rounded-full border border-surface-container-highest bg-surface-container-lowest text-on-surface font-label-lg text-label-lg whitespace-nowrap hover:border-primary transition-colors">
+            B-
+          </button>
+<button class="px-3.5 py-1.5 rounded-full border border-surface-container-highest bg-surface-container-lowest text-on-surface font-label-lg text-label-lg whitespace-nowrap hover:border-primary transition-colors">
+            AB+
+          </button>
+<button class="px-3.5 py-1.5 rounded-full border border-surface-container-highest bg-surface-container-lowest text-on-surface font-label-lg text-label-lg whitespace-nowrap hover:border-primary transition-colors">
+            O+
+          </button>
+</div>
+</section>
+<!-- Urgent Requests Section (Hospital Emergency Cards) -->
+<section class="space-y-3">
+<div class="flex justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="relative flex h-3 w-3">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+</span>
+<h3 class="font-title-md text-title-md text-on-surface font-bold">طلبات استغاثة عاجلة في أسوان</h3>
+</div>
+<span class="font-label-sm text-label-sm bg-primary-fixed text-primary px-2 py-0.5 rounded-full font-bold">
+            2 بلاغ الآن
+          </span>
+</div>
+<!-- Emergency Card 1: مستشفى أسوان الجامعي -->
+<article class="bg-surface-container-lowest rounded-xl border border-surface-container-highest p-4 relative overflow-hidden shadow-sm hover:border-primary transition-all">
+<!-- RTL Urgency Stripe (4px on right border) -->
+<div class="absolute top-0 right-0 bottom-0 w-1.5 bg-primary"></div>
+<div class="pr-2 space-y-3">
+<!-- Header: Hospital + Distance + Critical Badge -->
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-1.5">
+<h4 class="font-title-md text-title-md text-on-surface font-bold">مستشفى أسوان الجامعي</h4>
+<span class="font-label-sm text-label-sm text-on-surface-variant">• 2.4 كم</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[15px]" data-icon="location_on">location_on</span>
+                  شارع كسر الحجر، أسوان
+                </p>
+</div>
+<!-- Critical Status Badge -->
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]" data-icon="crisis_alert" data-weight="fill" style="font-variation-settings: 'FILL' 1;">crisis_alert</span>
+                حالة حرجة
+              </span>
+</div>
+<!-- Content: Blood Type Tag, Quantity, Time -->
+<div class="bg-surface-container-low rounded-lg p-2.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="bg-primary text-on-primary w-11 h-11 rounded-lg flex items-center justify-center font-title-lg text-title-lg font-bold shadow-sm">
+                  O-
+                </div>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">المطلوب: <span class="text-primary font-bold">3 أكياس دم</span></div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">عناية مركزة - حوادث</div>
+</div>
+</div>
+<div class="text-left font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="schedule">schedule</span>
+                منذ 15 دقيقة
+              </div>
+</div>
+<!-- Action Button -->
+<div class="flex items-center gap-2 pt-1">
+<button class="flex-1 bg-primary text-on-primary py-2.5 px-4 rounded-full font-label-lg text-label-lg hover:bg-secondary active:scale-95 transition-all text-center flex items-center justify-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="phone">phone</span>
+<span>تواصل الآن</span>
+</button>
+<button class="border border-outline-variant text-on-surface py-2.5 px-3 rounded-full hover:bg-surface-container transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]" data-icon="share">share</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Emergency Card 2: مستشفى أسوان التخصصي (الصداقة) -->
+<article class="bg-surface-container-lowest rounded-xl border border-surface-container-highest p-4 relative overflow-hidden shadow-sm hover:border-primary transition-all">
+<!-- RTL Urgency Stripe (4px on right border) -->
+<div class="absolute top-0 right-0 bottom-0 w-1.5 bg-primary"></div>
+<div class="pr-2 space-y-3">
+<!-- Header: Hospital + Distance + Urgent Badge -->
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-1.5">
+<h4 class="font-title-md text-title-md text-on-surface font-bold">مستشفى أسوان التخصصي (الصداقة)</h4>
+<span class="font-label-sm text-label-sm text-on-surface-variant">• 4.1 كم</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[15px]" data-icon="location_on">location_on</span>
+                  حي الصداقة الجديدة، أسوان
+                </p>
+</div>
+<!-- Urgent Badge -->
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]" data-icon="warning">warning</span>
+                عاجل
+              </span>
+</div>
+<!-- Content: Blood Type Tag, Quantity, Time -->
+<div class="bg-surface-container-low rounded-lg p-2.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="bg-primary text-on-primary w-11 h-11 rounded-lg flex items-center justify-center font-title-lg text-title-lg font-bold shadow-sm">
+                  A+
+                </div>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">المطلوب: <span class="text-primary font-bold">2 كيس دم</span></div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">قسم العمليات الجراحية</div>
+</div>
+</div>
+<div class="text-left font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="schedule">schedule</span>
+                منذ 40 دقيقة
+              </div>
+</div>
+<!-- Action Button -->
+<div class="flex items-center gap-2 pt-1">
+<button class="flex-1 bg-primary text-on-primary py-2.5 px-4 rounded-full font-label-lg text-label-lg hover:bg-secondary active:scale-95 transition-all text-center flex items-center justify-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="volunteer_activism">volunteer_activism</span>
+<span>تبرع لهذه الحالة</span>
+</button>
+<button class="border border-outline-variant text-on-surface py-2.5 px-3 rounded-full hover:bg-surface-container transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]" data-icon="directions">directions</span>
+</button>
+</div>
+</div>
+</article>
+</section>
+<!-- Blood Donation Guidelines Mini Banner -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-xl p-3.5 flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-tertiary flex-shrink-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" data-icon="health_and_safety">health_and_safety</span>
+</div>
+<div class="flex-1">
+<h4 class="font-label-lg text-label-lg text-on-surface font-bold">هل أنت مؤهل للتبرع؟</h4>
+<p class="font-label-sm text-label-sm text-on-surface-variant">راجع الشروط الصحية البسيطة وتأكد من سلامتك قبل الانطلاق.</p>
+</div>
+<button class="text-primary font-label-md text-label-md font-bold px-2 py-1 hover:bg-surface-container rounded-lg">
+          اقرأ الدليل
+        </button>
+</section>
+</main>
+<!-- Bottom Navigation Bar (From Shared Components JSON) -->
+<!-- Active State: 'الرئيسية' (Index 0) matches Home screen -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 h-16 max-w-lg mx-auto pb-safe shadow-lg dark:shadow-none bg-surface dark:bg-inverse-surface">
+<!-- 0: الرئيسية (Active) -->
+<a class="flex flex-col items-center justify-center bg-primary-fixed dark:bg-primary-container text-on-primary-fixed dark:text-on-primary-container rounded-full px-3 py-1 active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="home" data-weight="fill" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="text-label-sm font-label-sm mt-0.5">الرئيسية</span>
+</a>
+<!-- 1: البحث (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1 hover:bg-surface-container dark:hover:bg-surface-variant transition-colors active:scale-95 duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="search">search</span>
+<span class="text-label-sm font-label-sm mt-0.5">البحث</span>
+</a>
+<!-- 2: الخريطة (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1 hover:bg-surface-container dark:hover:bg-surface-variant transition-colors active:scale-95 duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="map">map</span>
+<span class="text-label-sm font-label-sm mt-0.5">الخريطة</span>
+</a>
+<!-- 3: الطلبات (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1 hover:bg-surface-container dark:hover:bg-surface-variant transition-colors active:scale-95 duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="emergency">emergency</span>
+<span class="text-label-sm font-label-sm mt-0.5">الطلبات</span>
+</a>
+<!-- 4: حسابي (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1 hover:bg-surface-container dark:hover:bg-surface-variant transition-colors active:scale-95 duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="person">person</span>
+<span class="text-label-sm font-label-sm mt-0.5">حسابي</span>
+</a>
+</nav>
+</div>
+</body></html>

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>تأكيد الاستجابة للتبرع - نبض الحياة أسوان</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Noto Sans Arabic -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700;800&amp;family=Noto+Sans+Arabic:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config Injected Verbatim -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-bright": "#fcf9f8",
+            "tertiary-container": "#307f34",
+            "surface-container-high": "#eae7e7",
+            "secondary-container": "#d93630",
+            "surface-container-low": "#f6f3f2",
+            "surface-tint": "#ba1a20",
+            "on-surface": "#1b1c1c",
+            "outline-variant": "#e4beba",
+            "tertiary-fixed-dim": "#88d982",
+            "secondary": "#b51a1b",
+            "tertiary-fixed": "#a3f69c",
+            "on-surface-variant": "#5b403d",
+            "primary-fixed-dim": "#ffb3ac",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#e5e2e1",
+            "secondary-fixed": "#ffdad6",
+            "error": "#ba1a1a",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#410002",
+            "primary-container": "#d32f2f",
+            "primary-fixed": "#ffdad6",
+            "inverse-primary": "#ffb3ac",
+            "outline": "#8f6f6c",
+            "on-secondary-container": "#fffbff",
+            "surface-container": "#f0eded",
+            "secondary-fixed-dim": "#ffb4ab",
+            "on-background": "#1b1c1c",
+            "on-primary-fixed-variant": "#930010",
+            "on-tertiary-fixed": "#002204",
+            "on-tertiary-container": "#d8ffd0",
+            "on-primary": "#ffffff",
+            "primary": "#af101a",
+            "on-tertiary-fixed-variant": "#005312",
+            "surface-dim": "#dcd9d9",
+            "error-container": "#ffdad6",
+            "on-primary-container": "#fff2f0",
+            "on-primary-fixed": "#410003",
+            "tertiary": "#11651d",
+            "on-secondary-fixed-variant": "#93000b",
+            "surface-variant": "#e5e2e1",
+            "surface-container-lowest": "#ffffff",
+            "background": "#fcf9f8",
+            "inverse-on-surface": "#f3f0ef",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#303030",
+            "surface": "#fcf9f8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Noto Sans Arabic", "Noto Sans"],
+            "label-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "body-md": ["Noto Sans Arabic", "Noto Sans"],
+            "body-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "title-md": ["Noto Sans Arabic", "Noto Sans"],
+            "label-sm": ["Noto Sans Arabic", "Noto Sans"],
+            "label-md": ["Noto Sans Arabic", "Noto Sans"],
+            "title-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "headline-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "display-lg": ["Noto Sans Arabic", "Noto Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "38px", "fontWeight": "700" }],
+            "display-lg": ["36px", { "lineHeight": "48px", "fontWeight": "700" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Noto Sans Arabic', 'Noto Sans', sans-serif;
+      background-color: #fcf9f8;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .heart-pulse {
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(17, 101, 29, 0.35); }
+      70% { transform: scale(1); box-shadow: 0 0 0 16px rgba(17, 101, 29, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(17, 101, 29, 0); }
+    }
+    .qr-pattern {
+      background-image: 
+        radial-gradient(#1b1c1c 1.2px, transparent 1.2px), 
+        radial-gradient(#1b1c1c 1.2px, #ffffff 1.2px);
+      background-size: 8px 8px;
+      background-position: 0 0, 4px 4px;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed min-h-screen">
+<!-- Outer Mobile Container: Strictly Max-W-LG, Fluid Mobile Spacing -->
+<div class="max-w-lg mx-auto min-h-screen flex flex-col bg-background pb-12">
+<!-- 1. Top App Bar (Task-Focused / Linear Confirmation Flow: BottomNav is suppressed per Semantic Shell Mandate) -->
+<header class="sticky top-0 z-40 bg-surface shadow-sm px-4 h-16 flex items-center justify-between">
+<button aria-label="رجوع" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors active:scale-95 duration-150" onclick="window.history.back()">
+<span class="material-symbols-outlined text-[24px]">arrow_forward</span>
+</button>
+<h1 class="text-title-lg font-title-lg text-primary tracking-tight text-center">
+        تأكيد الاستجابة للتبرع
+      </h1>
+<button aria-label="مشاركة الاستجابة" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors active:scale-95 duration-150" onclick="triggerShare()">
+<span class="material-symbols-outlined text-[24px]">share</span>
+</button>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 px-4 pt-4 space-y-4">
+<!-- 2. Primary Celebration & Confirmation Card -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/40 shadow-sm text-center relative overflow-hidden">
+<!-- Ambient decorative tint in Upper Egypt Crimson & Olive Compassion -->
+<div class="absolute -top-16 -right-16 w-36 h-36 bg-tertiary-fixed/30 rounded-full blur-2xl pointer-events-none"></div>
+<div class="absolute -bottom-16 -left-16 w-36 h-36 bg-primary-fixed/20 rounded-full blur-2xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col items-center">
+<!-- Animated Pulse Icon -->
+<div class="w-16 h-16 rounded-full bg-tertiary/10 border-2 border-tertiary flex items-center justify-center heart-pulse mb-3">
+<span class="material-symbols-outlined text-tertiary text-[36px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<!-- Urgency & Gratitude Badge -->
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container/15 text-tertiary font-label-md text-label-md mb-2">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">volunteer_activism</span>
+<span>بطل إنقاذ حياة • استجابة فورية</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-on-surface mb-1">
+            تم تسجيل استجابتك بنجاح! شكرًا لإنسانيتك
+          </h2>
+<p class="text-body-md font-body-md text-on-surface-variant max-w-xs mx-auto">
+            أنت الآن في طريقك لإنقاذ حياة مريض بمستشفى أسوان الجامعي. تم حجز أولوية الاستقبال باسمك.
+          </p>
+</div>
+</section>
+<!-- 3. Digital Donor Pass & QR Code Card (Material 3 Surface Elevation Level 2) -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-5 shadow-sm relative">
+<div class="flex items-center justify-between border-b border-surface-container-high pb-3 mb-4">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">qr_code_scanner</span>
+</div>
+<div>
+<span class="block text-label-md font-label-md text-on-surface-variant">بطاقة المتبرع الرقمية</span>
+<span class="block text-title-md font-title-md text-on-surface">تصريح الدخول السريع</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container text-label-sm font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-on-primary-container animate-ping"></span>
+            مسار طوارئ نشط
+          </span>
+</div>
+<!-- QR Code Visual Wrapper -->
+<div class="bg-surface-container-low rounded-xl p-4 flex flex-col items-center justify-center border border-surface-container-highest">
+<div class="relative bg-white p-3 rounded-lg border-2 border-dashed border-outline-variant shadow-sm mb-3">
+<!-- Functional Mock QR Code Grid Graphic -->
+<div class="w-44 h-44 bg-surface-container-lowest flex flex-col items-center justify-center relative p-2">
+<div class="w-full h-full border border-surface-container-high rounded relative qr-pattern flex items-center justify-center">
+<!-- Outer Corner Position Locators -->
+<div class="absolute top-1 right-1 w-9 h-9 border-4 border-on-surface bg-white flex items-center justify-center">
+<div class="w-4 h-4 bg-on-surface"></div>
+</div>
+<div class="absolute top-1 left-1 w-9 h-9 border-4 border-on-surface bg-white flex items-center justify-center">
+<div class="w-4 h-4 bg-on-surface"></div>
+</div>
+<div class="absolute bottom-1 right-1 w-9 h-9 border-4 border-on-surface bg-white flex items-center justify-center">
+<div class="w-4 h-4 bg-on-surface"></div>
+</div>
+<!-- Brand Badge Center Anchor -->
+<div class="relative z-10 w-10 h-10 bg-primary-container rounded-full flex items-center justify-center shadow-md border-2 border-white">
+<span class="material-symbols-outlined text-white text-[22px]" style="font-variation-settings: 'FILL' 1;">bloodtype</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Direct Verification Code Badge -->
+<div class="w-full bg-surface-container-lowest rounded-lg p-2.5 flex items-center justify-between border border-outline-variant/30">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">tag</span>
+<span class="text-body-md font-body-md text-on-surface-variant">كود التحقق:</span>
+<span class="text-title-md font-title-md text-primary font-mono tracking-wider" id="donorCode">#ASW-DONOR-8942</span>
+</div>
+<button class="flex items-center gap-1 text-label-md font-label-md text-primary hover:bg-primary-fixed/30 px-2 py-1 rounded transition-colors active:scale-95 duration-150" onclick="copyCode()">
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+<span id="copyBtnText">نسخ</span>
+</button>
+</div>
+</div>
+<!-- Instructional Guidance -->
+<p class="text-label-md font-label-md text-on-surface-variant text-center mt-3 leading-relaxed">
+          أبرز هذا الرمز لموظف الاستقبال أو بنك الدم في مستشفى أسوان الجامعي لتخطي الانتظار وبدء الفحص الفوري.
+        </p>
+<!-- Pass Actions (Save / Wallet) -->
+<div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-surface-container-high">
+<button class="flex items-center justify-center gap-1.5 h-11 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container transition-colors active:scale-95 duration-150 text-label-lg font-label-lg" onclick="savePassMock()">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>حفظ كصورة</span>
+</button>
+<button class="flex items-center justify-center gap-1.5 h-11 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container transition-colors active:scale-95 duration-150 text-label-lg font-label-lg" onclick="saveWalletMock()">
+<span class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
+<span>محفظة الهاتف</span>
+</button>
+</div>
+</section>
+<!-- 4. Hospital & Navigation Details Card (Urgent Red Indicator Stripe at RTL-Start) -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm relative overflow-hidden pl-4 pr-5 py-4">
+<!-- Vertical 4px Urgency Stripe on right side (RTL start) -->
+<div class="absolute top-0 right-0 w-1.5 h-full bg-primary-container"></div>
+<div class="flex items-start justify-between gap-2 mb-3">
+<div>
+<div class="flex items-center gap-1.5 text-label-md font-label-md text-primary mb-0.5">
+<span class="material-symbols-outlined text-[16px]">local_hospital</span>
+<span>وجهة التبرع الطارئة</span>
+</div>
+<h3 class="text-title-lg font-title-lg text-on-surface">
+              مستشفى أسوان الجامعي
+            </h3>
+<p class="text-body-md font-body-md text-on-surface-variant">
+              بنك الدم الرئيسي (قسم الطوارئ والجراحة)
+            </p>
+</div>
+<!-- Required Blood Group Pill -->
+<div class="flex flex-col items-center justify-center bg-primary-fixed text-on-primary-fixed border border-primary/20 rounded-xl px-3 py-1.5 min-w-[58px]">
+<span class="text-label-sm font-label-sm opacity-80">الفصيلة</span>
+<span class="text-title-lg font-title-lg font-bold">O-</span>
+</div>
+</div>
+<!-- Metrics Bento Row -->
+<div class="grid grid-cols-2 gap-2 my-3">
+<div class="bg-surface-container-low rounded-lg p-2.5 flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">near_me</span>
+</div>
+<div>
+<span class="block text-label-sm font-label-sm text-on-surface-variant">المسافة المقدرة</span>
+<span class="block text-label-lg font-label-lg text-on-surface">2.4 كم (8 دقائق)</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5 flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">timer</span>
+</div>
+<div>
+<span class="block text-label-sm font-label-sm text-on-surface-variant">نافذة الوصول</span>
+<span class="block text-label-lg font-label-lg text-on-surface">خلال 45 دقيقة</span>
+</div>
+</div>
+</div>
+<!-- Action Buttons: Maps & Direct Contact -->
+<div class="flex items-center gap-2 pt-2">
+<a class="flex-1 h-11 rounded-full bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-sm hover:opacity-95 active:scale-95 duration-150 transition-all" href="https://maps.google.com" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[18px]">directions</span>
+<span>فتح الخريطة الملاحية</span>
+</a>
+<a class="h-11 px-4 rounded-full border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center gap-1.5 hover:bg-primary-fixed/20 active:scale-95 duration-150 transition-all" href="tel:01000000000">
+<span class="material-symbols-outlined text-[18px]">call</span>
+<span>د. أحمد ناصر</span>
+</a>
+</div>
+</section>
+<!-- 5. Rapid Pre-Donation Guidelines Card -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-4 shadow-sm">
+<div class="flex items-center gap-2 mb-3">
+<span class="material-symbols-outlined text-tertiary text-[20px]">health_and_safety</span>
+<h4 class="text-title-md font-title-md text-on-surface">
+            إرشادات سريعة قبل سحب العينة
+          </h4>
+</div>
+<ul class="space-y-2.5 text-body-md font-body-md text-on-surface-variant">
+<li class="flex items-start gap-2.5">
+<div class="w-5 h-5 rounded-full bg-tertiary/15 text-tertiary flex items-center justify-center mt-0.5 shrink-0">
+<span class="material-symbols-outlined text-[14px]">water_drop</span>
+</div>
+<span>شرب ما لا يقل عن 500 مل من الماء فورًا وقبل الوصول.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<div class="w-5 h-5 rounded-full bg-tertiary/15 text-tertiary flex items-center justify-center mt-0.5 shrink-0">
+<span class="material-symbols-outlined text-[14px]">badge</span>
+</div>
+<span>إحضار أصل بطاقة الرقم القومي (أو جواز السفر الساري).</span>
+</li>
+<li class="flex items-start gap-2.5">
+<div class="w-5 h-5 rounded-full bg-tertiary/15 text-tertiary flex items-center justify-center mt-0.5 shrink-0">
+<span class="material-symbols-outlined text-[14px]">bedtime</span>
+</div>
+<span>تجنب المجهود البدني العنيف وتناول وجبة خفيفة غير دهنية.</span>
+</li>
+</ul>
+</section>
+<!-- 6. Bottom Sticky Action Cluster (Consistent With M3 Mobile Linear Workflows) -->
+<div class="pt-2 space-y-2 pb-6">
+<!-- Primary Action Button: Standard M3 Red Pill -->
+<button class="w-full h-12 rounded-full bg-primary-container text-on-primary text-label-lg font-label-lg flex items-center justify-center gap-2 shadow hover:bg-secondary active:scale-95 duration-150 transition-all" onclick="navigateHome()">
+<span class="material-symbols-outlined text-[20px]">check</span>
+<span>العودة للرئيسية ومتابعة الحالة</span>
+</button>
+<!-- Secondary Action: Graceful Cancellation -->
+<button class="w-full h-10 rounded-full text-on-surface-variant text-label-md font-label-md hover:text-error hover:bg-error-container/20 active:scale-95 duration-150 transition-all flex items-center justify-center gap-1.5" onclick="confirmCancelResponse()">
+<span class="material-symbols-outlined text-[16px]">cancel</span>
+<span>إلغاء الاستجابة (في حال تعذر الحضور)</span>
+</button>
+</div>
+</main>
+<!-- Toast Notification for Dynamic Copy/Actions -->
+<div class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface px-4 py-2 rounded-full text-body-md font-body-md shadow-lg transition-opacity duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2" id="toast">
+<span class="material-symbols-outlined text-tertiary-fixed text-[18px]">info</span>
+<span id="toastMsg">تم نسخ الكود بنجاح</span>
+</div>
+</div>
+<!-- Interactive Client-side Script -->
+<script>
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2500);
+    }
+
+    function copyCode() {
+      const code = "#ASW-DONOR-8942";
+      navigator.clipboard.writeText(code).then(() => {
+        document.getElementById('copyBtnText').textContent = "تم النسخ!";
+        showToast("تم نسخ كود التحقق بنجاح إلى الحافظة");
+        setTimeout(() => {
+          document.getElementById('copyBtnText').textContent = "نسخ";
+        }, 2000);
+      }).catch(() => {
+        showToast("كود التحقق: " + code);
+      });
+    }
+
+    function savePassMock() {
+      showToast("جاري تجهيز بطاقة المتبرع وحفظها في المعرض...");
+    }
+
+    function saveWalletMock() {
+      showToast("تمت إضافة التذكرة إلى محفظة هاتفك الرقمية بنجاح");
+    }
+
+    function triggerShare() {
+      if (navigator.share) {
+        navigator.share({
+          title: 'استجابة تبرع دم - أسوان',
+          text: 'أنا في طريقي الآن للتبرع بالدم لمريض بمستشفى أسوان الجامعي عبر نبض الحياة أسوان.',
+          url: window.location.href,
+        }).catch(() => {});
+      } else {
+        copyCode();
+      }
+    }
+
+    function navigateHome() {
+      showToast("جاري الانتقال لمتابعة حالة التبرع بالرئيسية...");
+      setTimeout(() => {
+        window.location.hash = "#home";
+      }, 800);
+    }
+
+    function confirmCancelResponse() {
+      if (confirm("هل أنت متأكد من إلغاء الاستجابة؟ سيتم إعادة توجيه نداء الاستغاثة لمتبرع آخر في نطاق أسوان فورًا.")) {
+        showToast("تم إلغاء الاستجابة. نتمنى لك دوام الصحة.");
+        setTimeout(() => {
+          window.history.back();
+        }, 1000);
+      }
+    }
+  </script>
+</body></html>

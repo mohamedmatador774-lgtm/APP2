@@ -1,0 +1,761 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/constants.dart';
+import '../../services/mock_data_service.dart';
+import '../../widgets/app_text_field.dart';
+import '../../widgets/blood_type_chip.dart';
+import '../../widgets/primary_button.dart';
+
+class LoginRegisterScreen extends StatefulWidget {
+  final String initialTab;
+
+  const LoginRegisterScreen({
+    super.key,
+    this.initialTab = 'register',
+  });
+
+  @override
+  State<LoginRegisterScreen> createState() => _LoginRegisterScreenState();
+}
+
+class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
+  late int _selectedTab;
+
+  final _registerFormKey = GlobalKey<FormState>();
+  final _loginFormKey = GlobalKey<FormState>();
+
+  // Registration controllers
+  final _fullNameController = TextEditingController();
+  final _registerPhoneController = TextEditingController();
+  final _ageController = TextEditingController();
+  final _weightController = TextEditingController();
+  final _lastDonationController = TextEditingController();
+
+  // Login controllers
+  final _loginPhoneController = TextEditingController();
+  final _loginPasswordController = TextEditingController();
+
+  // المدينة بدون قيمة مبدئية عشان الـ validation الإلزامي يبقى له معنى
+  String? _selectedCity;
+  String? _selectedBloodType;
+
+  bool _neverDonated = false;
+  bool _healthPledgeAccepted = false;
+  bool _hideLoginPassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedTab = widget.initialTab == 'login' ? 0 : 1;
+  }
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _registerPhoneController.dispose();
+    _ageController.dispose();
+    _weightController.dispose();
+    _lastDonationController.dispose();
+    _loginPhoneController.dispose();
+    _loginPasswordController.dispose();
+    super.dispose();
+  }
+
+  // ===================================================================
+  // Helpers
+  // ===================================================================
+
+  String _formatDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
+  }
+
+  Future<void> _pickDonationDate() async {
+    final now = DateTime.now();
+
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(1990),
+      lastDate: now,
+      helpText: 'اختر تاريخ آخر تبرع',
+      cancelText: 'إلغاء',
+      confirmText: 'تأكيد',
+    );
+
+    if (pickedDate != null) {
+      setState(() {
+        _lastDonationController.text = _formatDate(pickedDate);
+      });
+    }
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: isError ? AppColors.error : AppColors.success,
+        ),
+      );
+  }
+
+  // ===================================================================
+  // Validators (مشتركة بين التابين)
+  // ===================================================================
+
+  String? _validatePhone(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'يرجى إدخال رقم الهاتف';
+    }
+    if (!RegExp(r'^01[0-9]{9}$').hasMatch(value.trim())) {
+      return 'رقم الهاتف يجب أن يبدأ بـ 01 ويتكون من 11 رقم';
+    }
+    return null;
+  }
+
+  String? _validateLastDonation(String? value) {
+    if (_neverDonated) return null;
+    if (value == null || value.trim().isEmpty) {
+      return 'اختر تاريخ آخر تبرع أو علّم "لم أقم بالتبرع من قبل"';
+    }
+    return null;
+  }
+
+  // ===================================================================
+  // Submit
+  // ===================================================================
+
+  void _submitRegister() {
+    // validate() بتشمل كمان الـ FormField بتاع الفصيلة والإقرار الصحي،
+    // فرسايل الأخطاء كلها بتظهر تحت الحقول.
+    if (!_registerFormKey.currentState!.validate()) return;
+
+    final mockService = Provider.of<MockDataService>(
+      context,
+      listen: false,
+    );
+
+    final updatedUser = mockService.currentUser.copyWith(
+      name: _fullNameController.text.trim(),
+      phone: _registerPhoneController.text.trim(),
+      bloodType: _selectedBloodType!,
+      city: _selectedCity!,
+      weight: double.parse(_weightController.text.trim()),
+      lastDonationDate: _neverDonated
+          ? 'لم يتبرع من قبل'
+          : _lastDonationController.text.trim(),
+      isDonor: true,
+      isAvailable: true,
+    );
+
+    mockService.updateUserProfile(updatedUser);
+
+    _showMessage('تم تسجيل حسابك بنجاح!');
+
+    context.go('/home');
+  }
+
+  void _submitLogin() {
+    if (!_loginFormKey.currentState!.validate()) return;
+
+    _showMessage('تم تسجيل الدخول بنجاح!');
+
+    context.go('/home');
+  }
+
+  // ===================================================================
+  // Build
+  // ===================================================================
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/welcome');
+            }
+          },
+        ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.bloodtype_rounded,
+              color: AppColors.primary,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              AppConstants.appNameArabic,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'منظومة بنوك الدم التفاعلية بأسوان',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _selectedTab == 1
+                  ? 'انضم إلى شبكة منقذي الحياة في أسوان'
+                  : 'تسجيل الدخول لحسابك',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _selectedTab == 1
+                  ? 'سجل بياناتك للمشاركة في التبرع بالدم ومساعدة المرضى.'
+                  : 'أدخل بيانات حسابك للمتابعة.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 20),
+            _buildTabs(theme, isDark),
+            const SizedBox(height: 20),
+            if (_selectedTab == 1)
+              _buildRegisterForm(theme, isDark)
+            else
+              _buildLoginForm(theme),
+            const SizedBox(height: 24),
+            Center(
+              child: Column(
+                children: [
+                  Text(
+                    'هل أنت ممثل مستشفى أو بنك دم حكومي؟',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  TextButton.icon(
+                    onPressed: () => context.push('/admin'),
+                    icon: const Icon(
+                      Icons.verified_user_rounded,
+                      color: AppColors.primary,
+                    ),
+                    label: Text(
+                      'تسجيل الدخول الطبي المعتمد',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ===================================================================
+  // Tabs
+  // ===================================================================
+
+  Widget _buildTabs(ThemeData theme, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: isDark
+            ? AppColors.darkSurfaceContainer
+            : AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          _buildTabButton(
+            title: 'تسجيل الدخول',
+            tabIndex: 0,
+            theme: theme,
+            isDark: isDark,
+          ),
+          _buildTabButton(
+            title: 'حساب متبرع جديد',
+            tabIndex: 1,
+            theme: theme,
+            isDark: isDark,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabButton({
+    required String title,
+    required int tabIndex,
+    required ThemeData theme,
+    required bool isDark,
+  }) {
+    final selected = _selectedTab == tabIndex;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _selectedTab = tabIndex),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: selected
+                ? (isDark ? AppColors.darkSurface : AppColors.surface)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: selected
+                  ? AppColors.primary
+                  : (isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.textSecondary),
+              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===================================================================
+  // Register
+  // ===================================================================
+
+  /// prefix فيه علم مصر +20
+  Widget _egyptPrefix() {
+    return const Padding(
+      padding: EdgeInsetsDirectional.only(start: 12, end: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('🇪🇬'),
+          SizedBox(width: 4),
+          Text('+20', textDirection: TextDirection.ltr),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRegisterForm(ThemeData theme, bool isDark) {
+    return Form(
+      key: _registerFormKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Full name
+          AppTextField(
+            label: 'الاسم الرباعي بالكامل *',
+            hint: 'مثال: أحمد محمود علي الأسواني',
+            controller: _fullNameController,
+            prefixIcon: const Icon(Icons.person_outline),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'يرجى إدخال الاسم بالكامل';
+              }
+
+              final words = value.trim().split(RegExp(r'\s+'));
+
+              if (words.length < 4) {
+                return 'يجب إدخال الاسم رباعياً (4 كلمات على الأقل)';
+              }
+
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 16),
+
+          // Phone (+20)
+          AppTextField(
+            label: 'رقم الهاتف المحمول *',
+            hint: '01012345678',
+            controller: _registerPhoneController,
+            keyboardType: TextInputType.phone,
+            prefixIcon: _egyptPrefix(),
+            validator: _validatePhone,
+          ),
+
+          const SizedBox(height: 16),
+
+          // City
+          Text(
+            'المركز / المدينة بمحافظة أسوان *',
+            style: theme.textTheme.labelLarge,
+          ),
+
+          const SizedBox(height: 8),
+
+          FormField<String>(
+            initialValue: _selectedCity,
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'يرجى اختيار المدينة';
+              }
+              return null;
+            },
+            builder: (field) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: field.value,
+                    isExpanded: true,
+                    hint: const Text('اختر المركز / المدينة'),
+                    decoration: const InputDecoration(
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                    ),
+                    items: AppConstants.aswanCities.map((city) {
+                      return DropdownMenuItem(
+                        value: city,
+                        child: Text(city),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      field.didChange(value);
+                      _selectedCity = value;
+                    },
+                  ),
+                  if (field.hasError)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: 6,
+                        start: 12,
+                      ),
+                      child: Text(
+                        field.errorText!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+
+          const SizedBox(height: 18),
+
+          // Blood type
+          Text(
+            'فصيلة الدم *',
+            style: theme.textTheme.labelLarge,
+          ),
+
+          const SizedBox(height: 10),
+
+          FormField<String>(
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'يرجى اختيار فصيلة الدم';
+              }
+              return null;
+            },
+            builder: (field) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 10,
+                    children: AppConstants.bloodTypes.map((type) {
+                      return BloodTypeChip(
+                        bloodType: type,
+                        isSelected: field.value == type,
+                        onTap: () {
+                          field.didChange(type);
+                          _selectedBloodType = type;
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  if (field.hasError)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        field.errorText!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+
+          const SizedBox(height: 18),
+
+          // Age and weight
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: AppTextField(
+                  label: 'العمر (سنة) *',
+                  hint: '26',
+                  controller: _ageController,
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'مطلوب';
+                    }
+
+                    final age = int.tryParse(value.trim());
+
+                    if (age == null || age < 18 || age > 60) {
+                      return 'العمر من 18 إلى 60';
+                    }
+
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AppTextField(
+                  label: 'الوزن (كجم) *',
+                  hint: '72',
+                  controller: _weightController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'مطلوب';
+                    }
+
+                    final weight = double.tryParse(value.trim());
+
+                    if (weight == null || weight < 50) {
+                      return 'الوزن يجب أن يكون 50 أو أكثر';
+                    }
+
+                    return null;
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 18),
+
+          // Last donation date: بيتقفل لما "لم أتبرع من قبل" تتعلّم
+          Opacity(
+            opacity: _neverDonated ? 0.5 : 1,
+            child: IgnorePointer(
+              ignoring: _neverDonated,
+              child: AppTextField(
+                label: 'تاريخ آخر تبرع بالدم',
+                hint: 'اختر التاريخ',
+                controller: _lastDonationController,
+                readOnly: true,
+                onTap: _pickDonationDate,
+                prefixIcon: const Icon(Icons.calendar_month_rounded),
+                suffixIcon: const Icon(Icons.date_range_rounded),
+                validator: _validateLastDonation,
+              ),
+            ),
+          ),
+
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _neverDonated,
+            activeColor: AppColors.primary,
+            title: Text(
+              'لم أقم بالتبرع بالدم من قبل',
+              style: theme.textTheme.bodySmall,
+            ),
+            onChanged: (value) {
+              setState(() {
+                _neverDonated = value ?? false;
+
+                if (_neverDonated) {
+                  _lastDonationController.clear();
+                }
+              });
+            },
+          ),
+
+          const SizedBox(height: 12),
+
+          // Health declaration (إلزامي) - الخطأ بيظهر تحت الـ checkbox
+          FormField<bool>(
+            initialValue: _healthPledgeAccepted,
+            validator: (_) => _healthPledgeAccepted
+                ? null
+                : 'يرجى الموافقة على الإقرار الصحي للمتابعة',
+            builder: (field) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.darkSurfaceContainer
+                          : AppColors.surfaceVariant,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: field.hasError
+                            ? theme.colorScheme.error
+                            : (isDark
+                                ? AppColors.darkBorder
+                                : AppColors.border),
+                      ),
+                    ),
+                    child: CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _healthPledgeAccepted,
+                      activeColor: AppColors.primary,
+                      title: Text(
+                        'أقر بأهليتي الصحية للتبرع بالدم، وأوافق على التواصل معي عند الحاجة لفصيلتي.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          height: 1.5,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          _healthPledgeAccepted = value ?? false;
+                        });
+                        field.didChange(value);
+                      },
+                    ),
+                  ),
+                  if (field.hasError)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: 6,
+                        start: 12,
+                      ),
+                      child: Text(
+                        field.errorText!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+
+          const SizedBox(height: 22),
+
+          PrimaryButton(
+            text: 'تأكيد التسجيل والانضمام للشبكة',
+            icon: Icons.favorite_rounded,
+            onPressed: _submitRegister,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===================================================================
+  // Login
+  // ===================================================================
+
+  Widget _buildLoginForm(ThemeData theme) {
+    return Form(
+      key: _loginFormKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppTextField(
+            label: 'رقم الهاتف المحمول *',
+            hint: '01012345678',
+            controller: _loginPhoneController,
+            keyboardType: TextInputType.phone,
+            prefixIcon: _egyptPrefix(),
+            validator: _validatePhone,
+          ),
+
+          const SizedBox(height: 16),
+
+          AppTextField(
+            label: 'كلمة المرور *',
+            hint: '••••••••',
+            controller: _loginPasswordController,
+            obscureText: _hideLoginPassword,
+            prefixIcon: const Icon(Icons.lock_outline_rounded),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _hideLoginPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+              onPressed: () {
+                setState(() => _hideLoginPassword = !_hideLoginPassword);
+              },
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'يرجى إدخال كلمة المرور';
+              }
+
+              if (value.length < 6) {
+                return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
+              }
+
+              return null;
+            },
+          ),
+
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () {
+                _showMessage(
+                  'سيتم إرسال تعليمات إعادة تعيين كلمة المرور إلى رقم هاتفك.',
+                );
+              },
+              child: const Text('نسيت كلمة المرور؟'),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          PrimaryButton(
+            text: 'تسجيل الدخول',
+            icon: Icons.login_rounded,
+            onPressed: _submitLogin,
+          ),
+        ],
+      ),
+    );
+  }
+}

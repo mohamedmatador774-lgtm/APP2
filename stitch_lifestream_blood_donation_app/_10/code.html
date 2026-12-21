@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+
+<html class="light" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>لوحة إدارة المنظومة - نبض الحياة - أسوان</title>
+<!-- Material Symbols Outlined font -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Noto Sans Arabic -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&amp;family=Noto+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration verbatim from Design System -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#e5e2e1",
+            "error-container": "#ffdad6",
+            "surface-tint": "#ba1a20",
+            "on-error": "#ffffff",
+            "secondary": "#b51a1b",
+            "on-secondary-fixed-variant": "#93000b",
+            "surface-container-low": "#f6f3f2",
+            "tertiary-fixed": "#a3f69c",
+            "on-secondary-fixed": "#410002",
+            "secondary-fixed": "#ffdad6",
+            "on-tertiary-container": "#d8ffd0",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#410003",
+            "surface-container-high": "#eae7e7",
+            "on-tertiary-fixed": "#002204",
+            "tertiary-container": "#307f34",
+            "inverse-primary": "#ffb3ac",
+            "on-surface": "#1b1c1c",
+            "surface": "#fcf9f8",
+            "secondary-container": "#d93630",
+            "tertiary-fixed-dim": "#88d982",
+            "on-background": "#1b1c1c",
+            "primary-fixed": "#ffdad6",
+            "primary-container": "#d32f2f",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#ffb3ac",
+            "on-error-container": "#93000a",
+            "surface-container": "#f0eded",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#e5e2e1",
+            "tertiary": "#11651d",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#e4beba",
+            "on-primary-container": "#fff2f0",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#dcd9d9",
+            "on-primary-fixed-variant": "#930010",
+            "background": "#fcf9f8",
+            "primary": "#af101a",
+            "inverse-on-surface": "#f3f0ef",
+            "on-secondary-container": "#fffbff",
+            "inverse-surface": "#303030",
+            "surface-bright": "#fcf9f8",
+            "on-tertiary-fixed-variant": "#005312",
+            "outline": "#8f6f6c",
+            "secondary-fixed-dim": "#ffb4ab",
+            "on-surface-variant": "#5b403d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "body-md": ["Noto Sans Arabic", "Noto Sans"],
+            "display-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "headline-md": ["Noto Sans Arabic", "Noto Sans"],
+            "title-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "title-md": ["Noto Sans Arabic", "Noto Sans"],
+            "label-sm": ["Noto Sans Arabic", "Noto Sans"],
+            "label-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "label-md": ["Noto Sans Arabic", "Noto Sans"],
+            "body-lg": ["Noto Sans Arabic", "Noto Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "38px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "display-lg": ["36px", { "lineHeight": "48px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Noto Sans Arabic', 'Noto Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    /* Ambient glow & smooth pulse */
+    @keyframes pulse-subtle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.02); }
+    }
+    .animate-pulse-subtle {
+      animation: pulse-subtle 2.5s infinite ease-in-out;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex justify-center selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Mobile Screen Container 390x844 Shell -->
+<div class="w-full max-w-[420px] bg-background min-h-screen flex flex-col relative pb-28 shadow-xl">
+<!-- Top Status Bar & Administrative TopAppBar (Shared Component Implementation) -->
+<header class="sticky top-0 z-40 bg-surface shadow-sm transition-colors">
+<!-- Device status bar mock -->
+<div class="px-5 pt-3 pb-1 flex justify-between items-center text-on-surface-variant font-label-md text-label-md">
+<span>09:41</span>
+<div class="flex items-center gap-1.5" dir="ltr">
+<span class="material-symbols-outlined text-[16px]">signal_cellular_4_bar</span>
+<span class="material-symbols-outlined text-[16px]">wifi</span>
+<span class="material-symbols-outlined text-[18px]">battery_full</span>
+</div>
+</div>
+<!-- TopAppBar from JSON Anchor Specification -->
+<div class="flex justify-between items-center w-full px-4 h-16 max-w-lg mx-auto">
+<!-- Leading Icon & Regional Brand Identity -->
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined" data-icon="location_on">location_on</span>
+</div>
+<div>
+<h1 class="text-title-md font-title-md text-primary tracking-tight leading-none">نبض الحياة - أسوان</h1>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-0.5">الإدارة المركزية للطوارئ وبنك الدم</p>
+</div>
+</div>
+<!-- Trailing Action: Emergency Broadcast Alert + Admin Avatar -->
+<div class="flex items-center gap-2">
+<button aria-label="تنبيهات الطوارئ" class="relative p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-95 duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-primary rounded-full ring-2 ring-surface animate-pulse"></span>
+</button>
+<!-- Admin Avatar & Verified Badge -->
+<div class="relative">
+<img class="w-10 h-10 rounded-full object-cover border-2 border-primary-fixed shadow-sm" data-alt="Close-up professional portrait of a senior Egyptian medical director in clean white clinical coat with stethoscope, smiling confidently inside modern Aswan regional blood transfusion laboratory with soft diffused warm lighting, red medical accents, clean high-key aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBW4iK4Ni0c9K1YzgEgXyRS0q4PMgMxL08k5ZWRLIWll19Q5aA8PTF6SFK49hCk9mvp8ZCWI3SG-08Z8c11n79oQbAk1JQWcna97J1ykkBJaoGayVNNBTB6pGfq2nsfkQdMcA7NsyxkAjbb4_xf3-3di20-DX8cNyiw8XQ4K2ig6ckB0qQRJ5ops31s_Zq1Crvw0fpVRoy1flCHBcExlJnEG4FKpD-6VzhwlKxXZfI"/>
+<span class="absolute -bottom-1 -left-1 bg-tertiary text-on-tertiary rounded-full p-0.5 shadow flex items-center justify-center" title="مسؤول نظام معتمد">
+<span class="material-symbols-outlined text-[12px]" data-icon="verified" style="font-variation-settings: 'FILL' 1;">verified</span>
+</span>
+</div>
+</div>
+</div>
+<!-- Live Broadcast Quick Banner -->
+<div class="bg-primary px-4 py-1.5 flex items-center justify-between text-on-primary">
+<div class="flex items-center gap-2 text-label-md font-label-md">
+<span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+<span>حالة الشبكة: نشطة ومتصلة بـ 12 مركزاً طبياً بأسوان</span>
+</div>
+<span class="text-label-sm font-label-sm bg-primary-container px-2 py-0.5 rounded-full text-on-primary-container">مباشر</span>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-4 pt-4 space-y-5">
+<!-- Executive Overview Title Card -->
+<div class="flex justify-between items-end pb-1">
+<div>
+<span class="text-label-md font-label-md text-primary font-bold tracking-wide">لوحة التحكم والمتابعة الميدانية</span>
+<h2 class="text-headline-md font-headline-md text-on-surface mt-0.5">مؤشرات بنوك الدم بأسوان</h2>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-full border border-outline-variant">
+          تحديث: منذ 3 دقائق
+        </span>
+</div>
+<!-- Bento Grid Vital Stats: 4 Key Health Indicators -->
+<div class="grid grid-cols-2 gap-3">
+<!-- Stat 1: Total Registered Donors -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 border border-surface-variant shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex justify-between items-start">
+<span class="text-label-md font-label-md text-on-surface-variant">المتبرعون المسجلون</span>
+<span class="p-1.5 rounded-lg bg-surface-container text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+</span>
+</div>
+<div class="mt-3">
+<div class="text-headline-md font-headline-md text-on-surface tracking-tight">3,420</div>
+<div class="flex items-center gap-1 text-label-sm font-label-sm text-tertiary mt-1 font-semibold">
+<span class="material-symbols-outlined text-[14px]" data-icon="trending_up">trending_up</span>
+<span>+12% نمو هذا الشهر</span>
+</div>
+</div>
+</div>
+<!-- Stat 2: Active Emergency Requests -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 border-r-4 border-r-primary border border-surface-variant shadow-sm flex flex-col justify-between relative">
+<div class="flex justify-between items-start">
+<span class="text-label-md font-label-md text-on-surface-variant">استغاثات نشطة</span>
+<span class="p-1.5 rounded-lg bg-error-container text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="e911_emergency" style="font-variation-settings: 'FILL' 1;">e911_emergency</span>
+</span>
+</div>
+<div class="mt-3">
+<div class="text-headline-md font-headline-md text-primary tracking-tight flex items-baseline gap-1.5">
+<span>04</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant font-normal">حالات حرجة</span>
+</div>
+<div class="text-label-sm font-label-sm text-error mt-1 flex items-center gap-1 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
+<span>مستشفيات المحافظة</span>
+</div>
+</div>
+</div>
+<!-- Stat 3: Blood Reserves Critical Alert -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 border border-surface-variant shadow-sm flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<span class="text-label-md font-label-md text-on-surface-variant">عجز فصائل حرج</span>
+<span class="p-1.5 rounded-lg bg-secondary-fixed text-secondary">
+<span class="material-symbols-outlined text-[20px]" data-icon="bloodtype" style="font-variation-settings: 'FILL' 1;">bloodtype</span>
+</span>
+</div>
+<div class="mt-2.5">
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded-full bg-error-container text-error text-label-md font-label-md font-bold">O-</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-error text-label-md font-label-md font-bold">B-</span>
+</div>
+<p class="text-label-sm font-label-sm text-error mt-1.5 font-semibold">تنبيه بنقص حاد بالرصيد</p>
+</div>
+</div>
+<!-- Stat 4: Connected Hospitals & Network Centers -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 border border-surface-variant shadow-sm flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<span class="text-label-md font-label-md text-on-surface-variant">المنظومة الطبية</span>
+<span class="p-1.5 rounded-lg bg-surface-container text-tertiary">
+<span class="material-symbols-outlined text-[20px]" data-icon="local_hospital">local_hospital</span>
+</span>
+</div>
+<div class="mt-3">
+<div class="text-headline-md font-headline-md text-on-surface tracking-tight">12</div>
+<p class="text-label-sm font-label-sm text-tertiary mt-1 font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="check_circle">check_circle</span>
+<span>مستشفى ومركز معتمد</span>
+</p>
+</div>
+</div>
+</div>
+<!-- Action Section 1: Urgent Pending Requests Verification (Style Guidance Compliant) -->
+<section class="space-y-2.5">
+<div class="flex justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
+<h3 class="text-title-md font-title-md text-on-surface">طلبات الاستغاثة بانتظار الاعتماد</h3>
+</div>
+<span class="text-label-sm font-label-sm text-primary font-bold bg-primary-fixed px-2 py-0.5 rounded-full">1 طلب فوري</span>
+</div>
+<!-- Hospital Emergency Card - Style Guidance Specification -->
+<div class="bg-surface-container-lowest rounded-xl border border-surface-variant shadow-sm relative overflow-hidden">
+<!-- 4px vertical urgency stripe on RTL start (right border) -->
+<div class="absolute right-0 top-0 bottom-0 w-1.5 bg-primary"></div>
+<div class="p-4 pr-5 space-y-3">
+<!-- Header with Title-MD and Distance -->
+<div class="flex justify-between items-start">
+<div>
+<div class="flex items-center gap-2">
+<h4 class="text-title-md font-title-md text-on-surface">مستشفى كوم أمبو المركزي</h4>
+<span class="h-6 px-2.5 bg-error-container text-primary rounded-full text-label-sm font-label-sm font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="error" style="font-variation-settings: 'FILL' 1;">error</span>
+<span>حالة حرجة</span>
+</span>
+</div>
+<p class="text-label-md font-label-md text-on-surface-variant mt-0.5 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="near_me">near_me</span>
+<span>قسم الطوارئ والجراحة • 42 كم من أسوان</span>
+</p>
+</div>
+<span class="text-label-sm font-label-sm text-outline">منذ 8 دقائق</span>
+</div>
+<!-- Details: Blood Type Pill Tag & Required Quantity -->
+<div class="p-3 bg-surface-container-low rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="h-10 px-3 bg-primary text-on-primary rounded-full font-headline-md text-headline-md flex items-center justify-center font-bold shadow-sm" dir="ltr">
+                  A+
+                </div>
+<div>
+<div class="text-title-md font-title-md text-on-surface">مطلوب: 4 أكياس كرات دم حمراء</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">السبب: حادث تصادم طريق زراعي - نزيف حاد</div>
+</div>
+</div>
+</div>
+<!-- Verification Action Buttons -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button class="h-12 rounded-full bg-primary hover:bg-secondary text-on-primary font-label-lg text-label-lg font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="campaign">campaign</span>
+<span>اعتماد وبث النداء</span>
+</button>
+<button class="h-12 rounded-full border-[1.5px] border-outline text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="description">description</span>
+<span>مراجعة التقرير الطبي</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Action Section 2: Hospital & Doctor Verification Section -->
+<section class="space-y-2.5">
+<div class="flex justify-between items-center">
+<h3 class="text-title-md font-title-md text-on-surface">طلبات اعتماد الكوادر والمراكز</h3>
+<span class="text-label-sm font-label-sm text-on-surface-variant">2 بانتظار المراجعة</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-3.5 border border-surface-variant shadow-sm space-y-3">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-primary flex-shrink-0">
+<span class="material-symbols-outlined text-[26px]" data-icon="badge">badge</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<h4 class="text-title-md font-title-md text-on-surface truncate">د. هاني سليم عبد الرحيم</h4>
+<span class="text-label-sm font-label-sm text-outline">نقابة الأطباء #84102</span>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant mt-0.5">نائب جراحة العظام • مستشفى دراو المركزي</p>
+<div class="flex items-center gap-2 mt-1.5">
+<span class="inline-flex items-center gap-1 text-label-sm font-label-sm text-tertiary bg-tertiary-fixed/30 px-2 py-0.5 rounded">
+<span class="material-symbols-outlined text-[13px]" data-icon="file_present">file_present</span>
+                  مرفق كارنيه النقابة وترخيص مزاولة المهنة
+                </span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-1 border-t border-surface-container">
+<button class="flex-1 h-10 rounded-full bg-tertiary hover:bg-tertiary-container text-on-tertiary font-label-md text-label-md font-bold flex items-center justify-center gap-1 active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="verified">verified</span>
+<span>توثيق وتفعيل الصلاحيات</span>
+</button>
+<button class="h-10 px-4 rounded-full border border-error text-error hover:bg-error-container/20 font-label-md text-label-md font-medium flex items-center justify-center gap-1 active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="close">close</span>
+<span>رفض</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Action Section 3: Blood Bank Reserves Status (Aswan Facilities) -->
+<section class="space-y-2.5">
+<div class="flex justify-between items-center">
+<h3 class="text-title-md font-title-md text-on-surface">حالة مخزون بنوك دم المحافظة</h3>
+<span class="text-label-sm font-label-sm text-primary font-semibold">عرض تفصيلي</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-surface-variant shadow-sm divide-y divide-surface-container">
+<!-- Facility 1: Aswan University Hospital -->
+<div class="p-3.5 space-y-2">
+<div class="flex justify-between items-center">
+<div>
+<span class="text-title-md font-title-md text-on-surface">مستشفى أسوان الجامعي</span>
+<p class="text-label-sm font-label-sm text-on-surface-variant">بنك الدم الرئيسي • مدينة أسوان الجديدة</p>
+</div>
+<span class="px-2 py-0.5 rounded-full text-label-sm font-label-sm font-bold bg-tertiary-fixed text-on-tertiary-fixed flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                مستقر (78%)
+              </span>
+</div>
+<!-- Mini Blood Status Indicators -->
+<div class="grid grid-cols-4 gap-1.5 pt-1 text-center" dir="ltr">
+<div class="bg-surface-container-low p-1.5 rounded border border-surface-variant">
+<span class="text-label-sm font-label-sm font-bold text-on-surface">A+</span>
+<div class="text-label-md font-label-md font-bold text-tertiary">38 كيس</div>
+</div>
+<div class="bg-surface-container-low p-1.5 rounded border border-surface-variant">
+<span class="text-label-sm font-label-sm font-bold text-on-surface">O+</span>
+<div class="text-label-md font-label-md font-bold text-tertiary">52 كيس</div>
+</div>
+<div class="bg-surface-container-low p-1.5 rounded border border-surface-variant">
+<span class="text-label-sm font-label-sm font-bold text-on-surface">B+</span>
+<div class="text-label-md font-label-md font-bold text-outline">14 كيس</div>
+</div>
+<div class="bg-error-container/40 p-1.5 rounded border border-error">
+<span class="text-label-sm font-label-sm font-bold text-error">O-</span>
+<div class="text-label-md font-label-md font-bold text-error">2 كيس ⚠️</div>
+</div>
+</div>
+</div>
+<!-- Facility 2: El-Sadaqa Hospital -->
+<div class="p-3.5 space-y-2">
+<div class="flex justify-between items-center">
+<div>
+<span class="text-title-md font-title-md text-on-surface">مستشفى الصداقة التخصصي</span>
+<p class="text-label-sm font-label-sm text-on-surface-variant">حي جنوب • أسوان</p>
+</div>
+<span class="px-2 py-0.5 rounded-full text-label-sm font-label-sm font-bold bg-secondary-fixed text-on-secondary-fixed flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                متوسط (51%)
+              </span>
+</div>
+<!-- Mini Blood Status Indicators -->
+<div class="grid grid-cols-4 gap-1.5 pt-1 text-center" dir="ltr">
+<div class="bg-surface-container-low p-1.5 rounded border border-surface-variant">
+<span class="text-label-sm font-label-sm font-bold text-on-surface">AB+</span>
+<div class="text-label-md font-label-md font-bold text-tertiary">11 كيس</div>
+</div>
+<div class="bg-surface-container-low p-1.5 rounded border border-surface-variant">
+<span class="text-label-sm font-label-sm font-bold text-on-surface">A-</span>
+<div class="text-label-md font-label-md font-bold text-outline">6 أكياس</div>
+</div>
+<div class="bg-error-container/40 p-1.5 rounded border border-error">
+<span class="text-label-sm font-label-sm font-bold text-error">B-</span>
+<div class="text-label-md font-label-md font-bold text-error">1 كيس ⚠️</div>
+</div>
+<div class="bg-surface-container-low p-1.5 rounded border border-surface-variant">
+<span class="text-label-sm font-label-sm font-bold text-on-surface">O+</span>
+<div class="text-label-md font-label-md font-bold text-tertiary">22 كيس</div>
+</div>
+</div>
+</div>
+<!-- Facility 3: Fever Hospital Blood Bank -->
+<div class="p-3.5 space-y-2">
+<div class="flex justify-between items-center">
+<div>
+<span class="text-title-md font-title-md text-on-surface">بنك دم مستشفى الحميات</span>
+<p class="text-label-sm font-label-sm text-on-surface-variant">طريق السادات • أسوان</p>
+</div>
+<span class="px-2 py-0.5 rounded-full text-label-sm font-label-sm font-bold bg-error-container text-error flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                حرج (29%)
+              </span>
+</div>
+<div class="text-label-sm font-label-sm text-error bg-error-container/30 p-2 rounded flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="warning">warning</span>
+<span>بحاجة لسيارة نقل دم تعويضية من البنك الإقليمي المركزي خلال ساعتين</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Quick Executive Action Trigger Buttons -->
+<section class="space-y-2.5 pt-2">
+<h3 class="text-title-md font-title-md text-on-surface">إجراءات الإدارة السريعة</h3>
+<!-- Emergency Mass Broadcast Button (Full-pill 24px M3) -->
+<button class="w-full h-12 rounded-full bg-primary hover:bg-secondary text-on-primary font-label-lg text-label-lg font-bold flex items-center justify-center gap-2 shadow-lg shadow-primary/20 active:scale-98 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="broadcast_on_personal">broadcast_on_personal</span>
+<span>بث تنبيه طوارئ عام لكافة متبرعي أسوان</span>
+<span class="w-2.5 h-2.5 rounded-full bg-white animate-ping ml-1"></span>
+</button>
+<!-- Secondary Export Reports Action Button -->
+<button class="w-full h-12 rounded-full border-[1.5px] border-primary text-primary hover:bg-primary-fixed/20 font-label-lg text-label-lg font-bold flex items-center justify-center gap-2 active:scale-98 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="download">download</span>
+<span>تصدير تقرير التبرعات والمخزون الشهري (PDF / Excel)</span>
+</button>
+</section>
+</main>
+<!-- BottomNavBar (Shared Component Specification from JSON) -->
+<!-- Destination count: 5 | Labels: [الرئيسية, البحث, الخريطة, الطلبات, حسابي] -->
+<!-- Active State Logic: This screen is the central requests and emergency monitoring hub -> 'الطلبات' or top-level 'الرئيسية'. Active set to 'الطلبات' with active style classes -->
+<nav aria-label="شريط التنقل السفلي" class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 h-16 max-w-lg mx-auto pb-safe shadow-lg bg-surface dark:bg-inverse-surface">
+<!-- Destination 1: الرئيسية (Home) - Inactive -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1 hover:bg-surface-container dark:hover:bg-surface-variant transition-colors active:scale-95 duration-150" href="#home">
+<span class="material-symbols-outlined text-[22px]" data-icon="home">home</span>
+<span class="text-label-sm font-label-sm mt-0.5">الرئيسية</span>
+</a>
+<!-- Destination 2: البحث (Search) - Inactive -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1 hover:bg-surface-container dark:hover:bg-surface-variant transition-colors active:scale-95 duration-150" href="#search">
+<span class="material-symbols-outlined text-[22px]" data-icon="search">search</span>
+<span class="text-label-sm font-label-sm mt-0.5">البحث</span>
+</a>
+<!-- Destination 3: الخريطة (Map) - Inactive -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1 hover:bg-surface-container dark:hover:bg-surface-variant transition-colors active:scale-95 duration-150" href="#map">
+<span class="material-symbols-outlined text-[22px]" data-icon="map">map</span>
+<span class="text-label-sm font-label-sm mt-0.5">الخريطة</span>
+</a>
+<!-- Destination 4: الطلبات (Requests/Emergencies) - ACTIVE per screen context -->
+<a class="flex flex-col items-center justify-center bg-primary-fixed dark:bg-primary-container text-on-primary-fixed dark:text-on-primary-container rounded-full px-3 py-1 hover:bg-surface-container dark:hover:bg-surface-variant transition-colors active:scale-95 duration-150" href="#requests">
+<span class="material-symbols-outlined text-[22px]" data-icon="emergency" style="font-variation-settings: 'FILL' 1;">emergency</span>
+<span class="text-label-sm font-label-sm font-bold mt-0.5">الطلبات</span>
+</a>
+<!-- Destination 5: حسابي (Profile) - Inactive -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1 hover:bg-surface-container dark:hover:bg-surface-variant transition-colors active:scale-95 duration-150" href="#profile">
+<span class="material-symbols-outlined text-[22px]" data-icon="person">person</span>
+<span class="text-label-sm font-label-sm mt-0.5">حسابي</span>
+</a>
+</nav>
+</div>
+<!-- Inline interaction logic -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Micro-interactions for buttons
+      const buttons = document.querySelectorAll('button');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          // Visual ripple / feedback
+          const originalTransform = btn.style.transform;
+          btn.style.transform = 'scale(0.96)';
+          setTimeout(() => {
+            btn.style.transform = originalTransform;
+          }, 120);
+        });
+      });
+    });
+  </script>
+</body></html>
