@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants.dart';
+import '../../models/blood_request_model.dart';
+import '../../models/hospital_model.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/hospitals_provider.dart';
+import '../../providers/requests_provider.dart';
 
 enum _UrgencyOption {
   critical(
@@ -49,13 +55,14 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
   final _phoneController = TextEditingController();
   final _notesController = TextEditingController();
 
-  String? _selectedHospital;
+  HospitalModel? _selectedHospital;
   late String _selectedBloodType;
   int _unitsCount = 3;
   _UrgencyOption _selectedUrgency = _UrgencyOption.critical;
   bool _isMedicallyConfirmed = true;
   bool _showHospitalError = false;
   bool _showConfirmationError = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -103,8 +110,27 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
   }
 
   Future<void> _openHospitalPicker() async {
+    final hospitalsProvider = context.read<HospitalsProvider?>();
+    final hospitals = hospitalsProvider?.hospitals.isNotEmpty == true
+        ? hospitalsProvider!.hospitals
+        : AppConstants.hospitalList
+            .asMap()
+            .entries
+            .map(
+              (e) => HospitalModel(
+                id: 'hosp_${e.key + 1}',
+                name: e.value,
+                address: 'محافظة أسوان',
+                latitude: 24.0889,
+                longitude: 32.8997,
+                phone: '0972304500',
+                distanceKm: 2.4,
+              ),
+            )
+            .toList();
+
     final searchController = TextEditingController();
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showModalBottomSheet<HospitalModel>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -115,8 +141,12 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
 
         return StatefulBuilder(
           builder: (context, setModalState) {
-            final filteredHospitals = AppConstants.hospitalList
-                .where((h) => h.contains(query.trim()))
+            final filteredHospitals = hospitals
+                .where(
+                  (h) =>
+                      h.name.contains(query.trim()) ||
+                      h.address.contains(query.trim()),
+                )
                 .toList();
 
             return Container(
@@ -212,7 +242,8 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                                 const SizedBox(height: 8),
                             itemBuilder: (context, index) {
                               final hospital = filteredHospitals[index];
-                              final isSelected = hospital == _selectedHospital;
+                              final isSelected =
+                                  hospital.id == _selectedHospital?.id;
                               return InkWell(
                                 borderRadius: BorderRadius.circular(14),
                                 onTap: () => Navigator.pop(context, hospital),
@@ -256,7 +287,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              hospital,
+                                              hospital.name,
                                               style: theme.textTheme.labelLarge
                                                   ?.copyWith(
                                                 fontWeight: FontWeight.w700,
@@ -267,7 +298,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              'بنك دم متاح 24 ساعة • تنسيق فوري',
+                                              '${hospital.workingHours} • ${hospital.distanceKm} كم',
                                               style: theme.textTheme.labelSmall
                                                   ?.copyWith(fontSize: 11),
                                             ),
@@ -369,7 +400,19 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
     );
   }
 
-  void _handleSubmitPreview() {
+  String get _urgencyCode {
+    switch (_selectedUrgency) {
+      case _UrgencyOption.critical:
+        return 'critical';
+      case _UrgencyOption.urgent24h:
+        return 'urgent';
+      case _UrgencyOption.scheduled:
+        return 'scheduled';
+    }
+  }
+
+  Future<void> _handleSubmit() async {
+    if (_isSubmitting) return;
     final isFormValid = _formKey.currentState?.validate() ?? false;
     final hasHospital = _selectedHospital != null;
     final hasConfirmed = _isMedicallyConfirmed;
@@ -400,11 +443,68 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
       return;
     }
 
+    final authProvider = context.read<AuthProvider?>();
+    final requestsProvider = context.read<RequestsProvider?>();
+    if (authProvider == null || !authProvider.isLoggedIn) {
+      context.push('/login-register?tab=login');
+      return;
+    }
+
     HapticFeedback.mediumImpact();
-    _showPreviewConfirmationSheet();
+    setState(() => _isSubmitting = true);
+
+    final hospital = _selectedHospital!;
+    final now = DateTime.now();
+    final expiresAt = switch (_selectedUrgency) {
+      _UrgencyOption.critical => now.add(const Duration(hours: 3)),
+      _UrgencyOption.urgent24h => now.add(const Duration(hours: 24)),
+      _UrgencyOption.scheduled => now.add(const Duration(days: 3)),
+    };
+
+    final newRequest = BloodRequestModel(
+      id: 'req_${now.microsecondsSinceEpoch}',
+      hospitalId: hospital.id,
+      hospitalName: hospital.name,
+      bloodType: _selectedBloodType,
+      unitsRequired: _unitsCount,
+      urgency: _urgencyCode,
+      contactName: _contactNameController.text.trim(),
+      contactPhone: _phoneController.text.trim(),
+      notes: _notesController.text.trim(),
+      createdBy: authProvider.currentUser!.id,
+      status: 'pending',
+      createdAt: now,
+      expiresAt: expiresAt,
+      locationAddress: hospital.address,
+      doctorName: _contactNameController.text.trim(),
+      patientRoom: 'قسم الطوارئ والاستقبال',
+      distanceKm: hospital.distanceKm,
+    );
+
+    final saved = await requestsProvider?.createRequest(newRequest) ?? false;
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (!saved) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
+            content: Text(
+              requestsProvider?.errorMessage ??
+                  'تعذر حفظ طلب الاستغاثة، حاول مرة أخرى',
+            ),
+          ),
+        );
+      return;
+    }
+
+    _showConfirmationSheet(hospital.name);
   }
 
-  void _showPreviewConfirmationSheet() {
+  void _showConfirmationSheet(String hospitalName) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -448,14 +548,14 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'جاهز لنشر نداء الاستغاثة',
+                  'تم تسجيل طلب الاستغاثة بنجاح',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'معاينة واجهة المستخدم فقط (بدون اتصال بقاعدة البيانات)',
+                  'الطلب الآن بانتظار اعتماد إدارة بنك الدم قبل بثه للمتبرعين.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: isDark
@@ -478,7 +578,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                   ),
                   child: Column(
                     children: [
-                      _summaryRow(theme, 'المستشفى', _selectedHospital!),
+                      _summaryRow(theme, 'المستشفى', hospitalName),
                       const Divider(height: 16),
                       _summaryRow(
                         theme,
@@ -501,29 +601,15 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(sheetContext),
-                        child: const Text('تعديل البيانات'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(sheetContext);
-                          if (context.canPop()) {
-                            context.pop();
-                          } else {
-                            context.go('/home');
-                          }
-                        },
-                        child: const Text('تم'),
-                      ),
-                    ),
-                  ],
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(sheetContext);
+                      context.go('/home');
+                    },
+                    child: const Text('العودة للرئيسية'),
+                  ),
                 ),
               ],
             ),
@@ -856,7 +942,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      _selectedHospital ?? 'اختر المستشفى في نطاق أسوان...',
+                      _selectedHospital?.name ?? 'اختر المستشفى في نطاق أسوان...',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
@@ -908,7 +994,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
               Expanded(
                 child: Text(
                   hasSelection
-                      ? 'تم ربط الطلب تلقائياً ببنك دم $_selectedHospital'
+                      ? 'تم ربط الطلب تلقائياً ببنك دم ${_selectedHospital!.name}'
                       : 'يتم تحديد بنك الدم التابع تلقائياً للتنسيق الفوري',
                   style: theme.textTheme.labelSmall?.copyWith(
                     fontSize: 11.5,
@@ -1564,7 +1650,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
             ],
           ),
           child: ElevatedButton(
-            onPressed: _handleSubmitPreview,
+            onPressed: _isSubmitting ? null : _handleSubmit,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
@@ -1573,30 +1659,39 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                 borderRadius: BorderRadius.circular(28),
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.podcasts_rounded, size: 22),
-                const SizedBox(width: 10),
-                Text(
-                  'نشر طلب الاستغاثة الفوري',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
+            child: _isSubmitting
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Colors.white,
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.podcasts_rounded, size: 22),
+                      const SizedBox(width: 10),
+                      Text(
+                        'نشر طلب الاستغاثة الفوري',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 10),
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
         const SizedBox(height: 10),

@@ -4,8 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/constants.dart';
+import '../../core/state/view_state.dart';
 import '../../models/blood_request_model.dart';
-import '../../services/mock_data_service.dart';
+import '../../models/donation_model.dart';
+import '../../providers/donations_provider.dart';
+import '../../providers/requests_provider.dart';
+import '../../widgets/loading_view.dart';
 
 class QrScreen extends StatefulWidget {
   final String requestId;
@@ -17,10 +21,7 @@ class QrScreen extends StatefulWidget {
 }
 
 class _QrScreenState extends State<QrScreen> {
-  String _verificationCode(String id) {
-    if (id == 'req_1') return 'ASW-DONOR-8942';
-    return 'ASW-DONOR-${id.toUpperCase()}';
-  }
+  bool _isCancelling = false;
 
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -38,7 +39,7 @@ class _QrScreenState extends State<QrScreen> {
     _showSnackBar('تم النسخ: $code');
   }
 
-  Future<void> _confirmCancel() async {
+  Future<void> _confirmCancel(DonationModel? donation) async {
     final theme = Theme.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -67,13 +68,23 @@ class _QrScreenState extends State<QrScreen> {
       },
     );
 
-    if (confirmed == true && mounted) {
-      _showSnackBar('تم إلغاء الاستجابة للتبرع');
-      if (context.canPop()) {
-        context.pop();
-      } else {
-        context.go('/home');
-      }
+    if (confirmed != true || !mounted) return;
+
+    if (donation != null) {
+      setState(() => _isCancelling = true);
+      final donationsProvider = context.read<DonationsProvider?>();
+      final requestsProvider = context.read<RequestsProvider?>();
+      await donationsProvider?.cancelDonation(donation.id);
+      await requestsProvider?.reload();
+      if (!mounted) return;
+      setState(() => _isCancelling = false);
+    }
+
+    _showSnackBar('تم إلغاء الاستجابة للتبرع');
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/home');
     }
   }
 
@@ -81,15 +92,33 @@ class _QrScreenState extends State<QrScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final mockService = Provider.of<MockDataService>(context);
+    final donationsProvider = context.watch<DonationsProvider?>();
+    final requestsProvider = context.watch<RequestsProvider?>();
 
-    final BloodRequestModel? request =
-        mockService.getRequestById(widget.requestId) ??
-            (mockService.bloodRequests.isNotEmpty
-                ? mockService.bloodRequests.first
-                : null);
+    // Supports either a direct donationId (`don_...`) or a requestId (`req_...`)
+    DonationModel? donation = donationsProvider?.getById(widget.requestId);
+    if (donation == null && donationsProvider != null) {
+      final matches = donationsProvider.allDonations.where(
+        (d) => d.requestId == widget.requestId && d.status != 'cancelled',
+      );
+      if (matches.isNotEmpty) {
+        donation = matches.first;
+      }
+    }
 
-    final code = _verificationCode(request?.id ?? widget.requestId);
+    final String? resolvedRequestId =
+        donation?.requestId.isNotEmpty == true
+            ? donation!.requestId
+            : (donation == null ? widget.requestId : null);
+
+    final BloodRequestModel? request = resolvedRequestId != null
+        ? requestsProvider?.getById(resolvedRequestId)
+        : null;
+
+    final isLoading = donationsProvider?.status == ViewStatus.loading ||
+        requestsProvider?.status == ViewStatus.loading;
+
+    final code = donation?.verificationCode ?? '';
 
     return Scaffold(
       appBar: AppBar(
@@ -123,71 +152,77 @@ class _QrScreenState extends State<QrScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: request == null
-          ? _buildEmptyState(context, theme)
-          : SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildConfirmationHeroCard(theme, isDark, request),
-                    const SizedBox(height: 14),
-                    _buildQrPassCard(theme, isDark, request, code),
-                    const SizedBox(height: 14),
-                    _buildDestinationCard(theme, request),
-                    const SizedBox(height: 14),
-                    _buildPreDonationGuidelinesCard(theme, isDark),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      height: 50,
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => context.go('/home'),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.check_rounded,
-                              size: 20,
-                              color: theme.colorScheme.onPrimary,
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                'العودة للرئيسية ومتابعة الحالة',
-                                style: theme.textTheme.labelLarge?.copyWith(
+      body: isLoading
+          ? const LoadingView(message: 'جاري تحميل تصريح التبرع...')
+          : (request == null || donation == null || donation.status == 'cancelled')
+              ? _buildEmptyState(context, theme)
+              : SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildConfirmationHeroCard(theme, isDark, request),
+                        const SizedBox(height: 14),
+                        _buildQrPassCard(theme, isDark, request, code),
+                        const SizedBox(height: 14),
+                        _buildDestinationCard(theme, request),
+                        const SizedBox(height: 14),
+                        _buildPreDonationGuidelinesCard(theme, isDark),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          height: 50,
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () => context.go('/home'),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.check_rounded,
+                                  size: 20,
                                   color: theme.colorScheme.onPrimary,
-                                  fontWeight: FontWeight.w700,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    'العودة للرئيسية ومتابعة الحالة',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: theme.colorScheme.onPrimary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 8),
+                        Center(
+                          child: TextButton.icon(
+                            onPressed: _isCancelling
+                                ? null
+                                : () => _confirmCancel(donation),
+                            icon: Icon(
+                              Icons.cancel_outlined,
+                              size: 18,
+                              color: theme.textTheme.bodyMedium?.color,
+                            ),
+                            label: Text(
+                              _isCancelling
+                                  ? 'جاري إلغاء الاستجابة...'
+                                  : 'إلغاء الاستجابة (في حال تعذر الحضور)',
+                              style: theme.textTheme.labelMedium,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: _confirmCancel,
-                        icon: Icon(
-                          Icons.cancel_outlined,
-                          size: 18,
-                          color: theme.textTheme.bodyMedium?.color,
-                        ),
-                        label: Text(
-                          'إلغاء الاستجابة (في حال تعذر الحضور)',
-                          style: theme.textTheme.labelMedium,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
     );
   }
 
