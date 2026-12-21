@@ -13,7 +13,6 @@ import 'providers/donors_search_provider.dart';
 import 'providers/hospitals_provider.dart';
 import 'providers/notifications_provider.dart';
 import 'providers/requests_provider.dart';
-import 'services/mock_data_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +31,6 @@ class LifeStreamApp extends StatefulWidget {
 
 class _LifeStreamAppState extends State<LifeStreamApp> {
   late final ThemeProvider _themeProvider;
-  late final MockDataService _mockDataService;
   AuthProvider? _authProvider;
   HospitalsProvider? _hospitalsProvider;
   RequestsProvider? _requestsProvider;
@@ -47,7 +45,6 @@ class _LifeStreamAppState extends State<LifeStreamApp> {
     super.initState();
     final deps = widget.dependencies;
     _themeProvider = ThemeProvider(deps?.settingsRepository);
-    _mockDataService = MockDataService();
 
     if (deps != null) {
       _authProvider = AuthProvider(
@@ -78,7 +75,6 @@ class _LifeStreamAppState extends State<LifeStreamApp> {
   void dispose() {
     _router.dispose();
     _themeProvider.dispose();
-    _mockDataService.dispose();
     _authProvider?.dispose();
     _hospitalsProvider?.dispose();
     _requestsProvider?.dispose();
@@ -94,7 +90,6 @@ class _LifeStreamAppState extends State<LifeStreamApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: _themeProvider),
-        ChangeNotifierProvider.value(value: _mockDataService),
         if (_authProvider != null)
           ChangeNotifierProvider.value(value: _authProvider!),
         if (_hospitalsProvider != null)

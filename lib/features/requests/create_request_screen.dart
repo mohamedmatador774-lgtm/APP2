@@ -783,7 +783,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
       decoration: BoxDecoration(
         color: isDark
             ? AppColors.darkPrimaryContainer.withAlpha(150)
-            : const Color(0xFFFFF1F1),
+            : AppColors.softRoseSurface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: AppColors.primary.withAlpha(isDark ? 90 : 40),
@@ -809,7 +809,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                   'نداء استغاثة طبي معتمد',
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: isDark
-                        ? const Color(0xFFFFB3AC)
+                        ? AppColors.darkRoseAccent
                         : AppColors.primaryDark,
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
@@ -823,7 +823,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                     height: 1.45,
                     color: isDark
                         ? AppColors.darkTextSecondary
-                        : const Color(0xFF5B403D),
+                        : AppColors.mutedRoseText,
                   ),
                 ),
               ],
@@ -1048,7 +1048,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                   _bloodTypeNotes[_selectedBloodType] ?? '',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: isDark
-                        ? const Color(0xFFFFB3AC)
+                        ? AppColors.darkRoseAccent
                         : AppColors.primaryDark,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
@@ -1092,7 +1092,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
         ? AppColors.primary
         : (isDark ? AppColors.darkBorder : AppColors.border);
     final textColor = isSelected
-        ? (isDark ? const Color(0xFFFFB3AC) : AppColors.primary)
+        ? (isDark ? AppColors.darkRoseAccent : AppColors.primary)
         : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary);
 
     return InkWell(
@@ -1374,7 +1374,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
           color: isSelected
               ? (isDark
                   ? AppColors.darkPrimaryContainer.withAlpha(120)
-                  : const Color(0xFFFFF3F3))
+                  : AppColors.softRoseSelected)
               : (isDark ? AppColors.darkSurfaceContainer : AppColors.surface),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
@@ -1399,7 +1399,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                       fontSize: 13.5,
                       color: isSelected
                           ? (isDark
-                              ? const Color(0xFFFFB3AC)
+                              ? AppColors.darkRoseAccent
                               : AppColors.primaryDark)
                           : null,
                     ),

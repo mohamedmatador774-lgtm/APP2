@@ -614,7 +614,7 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         gradient: const LinearGradient(
-          colors: [AppColors.primary, Color(0xFFA71414)],
+          colors: [AppColors.primary, AppColors.heroGradientEnd],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),

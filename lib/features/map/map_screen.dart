@@ -203,8 +203,8 @@ class _MapScreenState extends State<MapScreen> {
                             children: [
                               Container(
                                 color: isDark
-                                    ? const Color(0xFF181A1B)
-                                    : const Color(0xFFF4F1EA),
+                                    ? AppColors.mapDarkBg
+                                    : AppColors.mapLightBg,
                                 child: CustomPaint(
                                   size: Size.infinite,
                                   painter: AswanMapPainter(
@@ -812,7 +812,7 @@ class AswanMapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paintBg = Paint()
-      ..color = isDark ? const Color(0xFF181A1B) : const Color(0xFFF4F1EA)
+      ..color = isDark ? AppColors.mapDarkBg : AppColors.mapLightBg
       ..style = PaintingStyle.fill;
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paintBg);
 
@@ -831,7 +831,7 @@ class AswanMapPainter extends CustomPainter {
 
     // River Nile Curve
     final nilePaint = Paint()
-      ..color = isDark ? const Color(0xFF1E3A5F) : const Color(0xFFB3D1F2)
+      ..color = isDark ? AppColors.mapNileDark : AppColors.mapNileLight
       ..style = PaintingStyle.stroke
       ..strokeWidth = 46
       ..strokeCap = StrokeCap.round;
@@ -855,7 +855,7 @@ class AswanMapPainter extends CustomPainter {
 
     // Sadat Road
     final roadPaint = Paint()
-      ..color = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFE5DFC5)
+      ..color = isDark ? AppColors.mapRoadDark : AppColors.mapRoadLight
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10
       ..strokeCap = StrokeCap.round;
