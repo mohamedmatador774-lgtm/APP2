@@ -11,6 +11,7 @@ import '../../models/hospital_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/donations_provider.dart';
 import '../../providers/hospitals_provider.dart';
+import '../../providers/notifications_provider.dart';
 import '../../providers/requests_provider.dart';
 import '../../services/external_actions_service.dart';
 import '../../widgets/error_view.dart';
@@ -91,6 +92,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     final authProvider = context.read<AuthProvider?>();
     final donationsProvider = context.read<DonationsProvider?>();
     final requestsProvider = context.read<RequestsProvider?>();
+    final notificationsProvider = context.read<NotificationsProvider?>();
 
     if (authProvider == null || !authProvider.isLoggedIn) {
       context.push('/login-register?tab=login');
@@ -126,6 +128,20 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
       return;
     }
 
+    if (request.createdBy.isNotEmpty && request.createdBy != donorId) {
+      final donor = authProvider.currentUser!;
+      await notificationsProvider?.sendCustomNotification(
+        userId: request.createdBy,
+        type: 'thanks',
+        title: 'متبرع في طريقه لإنقاذ الحالة (${request.bloodType})!',
+        body:
+            'وافق المتبرع ${donor.abbreviatedName} على الاستجابة لطلبك في ${request.hospitalName}. كود التحقق: ${donation.verificationCode}',
+        relatedRequestId: request.id,
+        hospitalName: request.hospitalName,
+      );
+    }
+
+    if (!mounted) return;
     context.push('/qr/${donation.id}');
   }
 
