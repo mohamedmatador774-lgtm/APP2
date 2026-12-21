@@ -308,7 +308,7 @@ class HospitalRequestCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Text(
-                request.createdAt,
+                request.createdAtLabel,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: secondaryTextColor,
                   fontSize: 11,

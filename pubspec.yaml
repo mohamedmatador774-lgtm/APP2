@@ -21,6 +21,8 @@ dependencies:
   latlong2: ^0.9.1
   qr_flutter: ^4.1.0
   audioplayers: ^6.8.1
+  hive_flutter: ^1.1.0
+  crypto: ^3.0.3
 
 dev_dependencies:
   flutter_test:

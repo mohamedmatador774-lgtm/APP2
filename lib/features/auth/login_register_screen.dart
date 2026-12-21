@@ -145,11 +145,8 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
       phone: _registerPhoneController.text.trim(),
       bloodType: _selectedBloodType!,
       city: _selectedCity!,
-      weight: double.parse(_weightController.text.trim()),
-      lastDonationDate: _neverDonated
-          ? 'لم يتبرع من قبل'
-          : _lastDonationController.text.trim(),
-      isDonor: true,
+      weightKg: double.parse(_weightController.text.trim()),
+      clearLastDonationDate: _neverDonated,
       isAvailable: true,
     );
 

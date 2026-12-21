@@ -434,7 +434,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
-                                    request.createdAt,
+                                    request.createdAtLabel,
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       fontWeight: FontWeight.w600,
                                     ),
