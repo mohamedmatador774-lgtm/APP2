@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants.dart';
 import '../../services/blood_compatibility_service.dart';
+import '../../services/external_actions_service.dart';
 import '../../widgets/blood_type_chip.dart';
 import '../../widgets/primary_button.dart';
 
@@ -581,13 +582,8 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
                     ),
                   ),
                   ElevatedButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('جاري الاتصال بالمركز الإقليمي لنقل الدم بأسوان: 137'),
-                        ),
-                      );
-                    },
+                    onPressed: () =>
+                        ExternalActionsService.dialPhone(context, '137'),
                     icon: const Icon(Icons.phone_rounded, size: 16),
                     label: const Text('اتصال'),
                     style: ElevatedButton.styleFrom(

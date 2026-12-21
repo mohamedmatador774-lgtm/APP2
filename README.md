@@ -1,178 +1,95 @@
-# LifeStream – Blood Donation Management System
+# LifeStream – نبض الحياة (أسوان)
 
-**A Mobile Companion Application for Blood Donation Requests in Aswan Governorate**
+تطبيق أندرويد باللغة العربية بالكامل (RTL-First) لدعم منظومة التبرع بالدم والطوارئ في محافظة أسوان، يربط بين المتبرعين، طالبي الدم (المرضى والأهالي)، وإدارة بنوك الدم والمستشفيات.
 
-## About the Project
+## المزايا الرئيسية
+- **الترحيب والتوجيه لأول مرة:** شاشة تعريفية ثلاثية المراحل تظهر عند التشغيل الأول فقط، مع خيار التصفح كزائر للطوارئ.
+- **حسابات حقيقية وموثقة:** تسجيل حساب متبرع جديد مع التحقق الكامل من الشروط الطبية (الاسم الرباعي، رقم الهاتف المصري، العمر 18–60، الوزن 50+ كجم)، وتسجيل دخول مشفر بكلمة مرور (`SHA-256` + `salt` عشوائي لكل مستخدم)، واستمرار الجلسة بعد إغلاق التطبيق.
+- **الرئيسية والبحث الذكي:** عرض الاستغاثات النشطة فقط، فلاتر الفصائل والمراكز، إحصائيات حية محسوبة من البيانات، وبحث متقدم عن المتبرعين المتاحين مع إخفاء الهوية (الاسم المختصر فقط) وإرسال إشعار مباشر لطلب التبرع.
+- **خريطة الطوارئ التفاعلية:** خريطة متجهة تعمل بدون إنترنت (`AswanMapPainter`) تعرض مستشفيات أسوان وفصائل الدم النشطة مع التكبير/التصغير وفلتر بنك دم 24 ساعة.
+- **إدارة الطلبات وتأكيد QR:** إنشاء طلب استغاثة (`pending`)، مراجعة التفاصيل بعداد تنازلي حي وشريط تقدم محسوب من التبرعات المؤكدة، وإصدار بطاقة متبرع رقمية برمز `QR` وكود تحقق مع إمكانية الإلغاء وتحديث التقدم تلقائياً.
+- **الإشعارات والملف الطبي:** إشعارات مخصصة لكل مستخدم مع تصفية، تحديد كمقروء، وحذف؛ وتعديل البيانات الشخصية، وتبديل الجاهزية، والوضع الليلي (`Dark Mode`) المحفوظ محلياً.
+- **لوحة تحكم الإدارة:** مخصصة لحساب `admin` فقط لاعتماد/رفض الطلبات المعلقة، توثيق الكوادر الطبية، متابعة مخزون بنوك الدم، وبث تنبيهات الطوارئ العامة.
 
-LifeStream is a blood donation management system designed to connect blood donors, people in need of blood, and administrators through a reliable and organized platform.
+## التقنيات والمكتبات المستخدمة
+- **Flutter & Dart** (دعم العربية `flutter_localizations` + واجهات Light/Dark).
+- **Provider (`provider`)**: إدارة الحالة الموحدة (`loading | data | empty | error`).
+- **GoRouter (`go_router`)**: التنقل عبر `StatefulShellRoute` وحماية المسارات (Guest vs Logged-in vs Admin).
+- **Hive (`hive_flutter`)**: قاعدة بيانات محلية سريعة ومستمرة بدون إنترنت عبر 6 صناديق (`users`, `hospitals`, `blood_requests`, `donations`, `notifications`, `settings`).
+- **Crypto (`crypto`)**: تشفير كلمات المرور باستخدام `SHA-256` مع Salt عشوائي.
+- **QR Flutter (`qr_flutter`)**: توليد رموز `QR` لتصاريح التبرع.
+- **Google Fonts (`google_fonts`)**: خط **Cairo** العربي.
+- **AudioPlayers (`audioplayers`)**: تنبيهات صوتية داخل شاشة الإشعارات.
 
-During medical emergencies, people often depend on social media posts and phone calls to find suitable blood donors. This can lead to delays, incomplete information, and uncertainty about the hospital where blood is needed.
+## حسابات التجربة الافتراضية (Demo Accounts)
+> **تنبيه:** هذه البيانات وهمية للتجربة والعرض فقط ويتم زرعها تلقائياً عند أول تشغيل للتطبيق:
 
-LifeStream aims to solve this problem by providing a centralized platform where users can create and view blood donation requests linked to verified hospitals.
+| الدور | الاسم | رقم الهاتف | كلمة المرور | ملاحظات |
+|---|---|---|---|---|
+| **متبرع** | أحمد مصطفى التوني | `01012345678` | `12345678` | فصيلة `O-`، لديه 2 تبرع سابق و4 إشعارات |
+| **أدمن (الإدارة)** | د. طارق محمود إدارة | `01000000000` | `admin1234` | يفتح لوحة تحكم الإدارة `/admin` |
+| **كادر بانتظار التوثيق** | د. هاني عبد الرحيم | `01055566677` | `12345678` | يظهر للأدمن في قائمة اعتماد الكوادر |
 
-The mobile application is designed as a companion to the existing LifeStream web system, providing easier access through Android and iOS devices.
-
-## Project Objectives
-
-- Provide a fast and reliable way to publish and view blood donation requests.
-- Connect donors with patients who need specific blood types.
-- Display requests using verified hospital locations.
-- Help donors find relevant requests based on blood type and city.
-- Improve communication and coordination during emergency cases.
-- Provide administrators with tools to monitor and manage the system.
-- Protect user accounts and maintain data security.
-
-## User Roles
-
-### 1. Donor
-- View available blood donation requests.
-- Check the required blood type and hospital details.
-- Find requests through an interactive map.
-- Identify requests relevant to their blood type and location.
-
-### 2. Requester
-- Create an account and sign in.
-- Submit blood donation requests.
-- Select the required blood type and a verified hospital.
-- Add optional details about the medical case.
-
-### 3. Administrator
-- Monitor system statistics and activities.
-- Manage blood donation requests.
-- View registered users.
-- Manage hospital records and locations.
-- Review important system activities through audit logs.
-
-## Key Features
-
-- User Registration and Authentication
-- Blood Donation Requests Management
-- Blood Type Selection
-- Verified Hospital Records
-- Interactive Map Integration
-- Request Status Management
-- Admin Dashboard
-- User and Hospital Management
-- System Statistics and Monitoring
-- Emergency Request Tracking
-
-## Technologies Used
-
-### Mobile Application
-- Flutter
-- Dart
-
-### Existing Web System and Backend
-- PHP
-- MySQL
-
-### Development Tools
-- Visual Studio Code
-- Git & GitHub
-
-## System Security
-
-LifeStream considers security and data integrity essential parts of the system.
-
-The project requirements include:
-
-- Secure password hashing.
-- Prepared database statements to reduce SQL injection risks.
-- Server-side input validation.
-- CSRF protection for POST forms.
-- Rate limiting for repeated failed login attempts.
-- Role-based access control for administrative features.
-- Audit logging for important system activities.
-- Use of verified hospital coordinates instead of exposing users' personal locations.
-
-## Getting Started
-
-### Prerequisites
-
-Before running the project, make sure you have installed:
-
-- Flutter SDK
-- Dart SDK
-- Visual Studio Code or Android Studio
-- Git
-
-### Installation
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/supermohamed55555-hash/LifeStreamAPP.git
-   ```
-
-2. Navigate to the project directory:
-
-   ```bash
-   cd LifeStreamAPP
-   ```
-
-3. Install the required dependencies:
-
+## طريقة التشغيل والبناء
+1. تثبيت الاعتماديات:
    ```bash
    flutter pub get
    ```
-
-4. Run the application:
-
+2. فحص الكود:
+   ```bash
+   flutter analyze
+   ```
+3. تشغيل التطبيق على المحاكي أو الهاتف:
    ```bash
    flutter run
    ```
+4. بناء نسخة Release APK للتسليم:
+   ```bash
+   flutter build apk --release
+   ```
+   سيتم إنتاج الملف في:
+   `build/app/outputs/flutter-apk/app-release.apk`
 
-## Project Structure
-
-The project is organized into feature-based folders to keep the code maintainable and easy to extend.
-
+## هيكل المشروع
 ```text
-LifeStreamAPP/
-│
-├── lib/
-│   ├── features/
-│   │   └── admin/
-│   │
-│   └── main.dart
-│
-├── assets/
-├── test/
-├── pubspec.yaml
-└── README.md
+lib/
+├── core/
+│   ├── constants.dart
+│   ├── router.dart
+│   ├── theme.dart
+│   ├── theme_provider.dart
+│   ├── security/password_hasher.dart
+│   └── state/view_state.dart
+├── data/
+│   ├── local/ (hive_service.dart, seed_data.dart, app_dependencies.dart)
+│   └── repositories/ (interfaces + Hive/Local implementations)
+├── models/ (user, hospital, blood_request, donation, notification)
+├── providers/ (auth, hospitals, requests, donations, notifications, donors_search, admin)
+├── services/ (blood_compatibility_service.dart)
+├── widgets/ (shared UI & loading/empty/error state views)
+├── features/
+│   ├── admin/
+│   ├── auth/
+│   ├── compatibility/
+│   ├── home/
+│   ├── map/
+│   ├── notifications/
+│   ├── profile/
+│   ├── requests/
+│   └── search/
+└── main.dart
 ```
 
-*Note: The project structure may evolve as development continues.*
-
-## Course Information
-
-| Detail | Information |
-|---|---|
-| Course | Mobile Applications |
-| Instructor | Dr. Besho Mark |
-| Project | LifeStream – Blood Donation Management System |
-| Target Area | Aswan Governorate, Egypt |
-
-## Team Members
-
-| # | Name |
-|---|---|
-| 1 | Mohamed Hamdy |
-| 2 | Fawzy Ahmed |
-| 3 | Mohamed Ahmed |
-| 4 | Kerolos Ashraf |
-| 5 | Mark Montasser |
-| 6 | Shrouk Ezz |
-| 7 | Nathalie Bishoy |
-| 8 | Menna Allah Hegazy |
-| 9 | Yousra Abdelrady |
-| 10 | Nahed Ahmed |
-
-## Project Status
-
-**Under Development**
-
-LifeStream is being developed to provide a more organized and accessible blood donation management experience, helping connect donors with people in need and supporting faster responses to emergency cases.
-
----
-
-**LifeStream – Connecting Donors, Saving Lives.**
+## لقطات الشاشة (Screenshots)
+- `[placeholder: Welcome & Onboarding (_11)]`
+- `[placeholder: Register & Login (_7)]`
+- `[placeholder: Home (_2)]`
+- `[placeholder: Search Donors (_3)]`
+- `[placeholder: Emergency Map (_1)]`
+- `[placeholder: Create Blood Request (_6)]`
+- `[placeholder: Request Details (_8)]`
+- `[placeholder: Donation QR Pass (qr)]`
+- `[placeholder: Notifications (_9)]`
+- `[placeholder: Profile & Medical File (_5)]`
+- `[placeholder: Compatibility Guide (_4)]`
+- `[placeholder: Admin Dashboard (_10)]`

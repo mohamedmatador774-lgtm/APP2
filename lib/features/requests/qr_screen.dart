@@ -7,8 +7,11 @@ import '../../core/constants.dart';
 import '../../core/state/view_state.dart';
 import '../../models/blood_request_model.dart';
 import '../../models/donation_model.dart';
+import '../../models/hospital_model.dart';
 import '../../providers/donations_provider.dart';
+import '../../providers/hospitals_provider.dart';
 import '../../providers/requests_provider.dart';
+import '../../services/external_actions_service.dart';
 import '../../widgets/loading_view.dart';
 
 class QrScreen extends StatefulWidget {
@@ -94,6 +97,7 @@ class _QrScreenState extends State<QrScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final donationsProvider = context.watch<DonationsProvider?>();
     final requestsProvider = context.watch<RequestsProvider?>();
+    final hospitalsProvider = context.watch<HospitalsProvider?>();
 
     // Supports either a direct donationId (`don_...`) or a requestId (`req_...`)
     DonationModel? donation = donationsProvider?.getById(widget.requestId);
@@ -113,6 +117,9 @@ class _QrScreenState extends State<QrScreen> {
 
     final BloodRequestModel? request = resolvedRequestId != null
         ? requestsProvider?.getById(resolvedRequestId)
+        : null;
+    final HospitalModel? hospital = request != null
+        ? hospitalsProvider?.getById(request.hospitalId)
         : null;
 
     final isLoading = donationsProvider?.status == ViewStatus.loading ||
@@ -167,7 +174,7 @@ class _QrScreenState extends State<QrScreen> {
                         const SizedBox(height: 14),
                         _buildQrPassCard(theme, isDark, request, code),
                         const SizedBox(height: 14),
-                        _buildDestinationCard(theme, request),
+                        _buildDestinationCard(theme, request, hospital),
                         const SizedBox(height: 14),
                         _buildPreDonationGuidelinesCard(theme, isDark),
                         const SizedBox(height: 18),
@@ -656,8 +663,11 @@ class _QrScreenState extends State<QrScreen> {
   Widget _buildDestinationCard(
     ThemeData theme,
     BloodRequestModel request,
+    HospitalModel? hospital,
   ) {
     final estimatedMinutes = (request.distanceKm * 3.3).round().clamp(4, 90);
+    final lat = hospital?.latitude ?? 24.0889;
+    final lng = hospital?.longitude ?? 32.8997;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -787,8 +797,12 @@ class _QrScreenState extends State<QrScreen> {
                           child: SizedBox(
                             height: 44,
                             child: ElevatedButton(
-                              onPressed: () => _showSnackBar(
-                                'جاري فتح الخريطة الملاحية إلى ${request.hospitalName}',
+                              onPressed: () =>
+                                  ExternalActionsService.openDirections(
+                                context,
+                                latitude: lat,
+                                longitude: lng,
+                                label: request.hospitalName,
                               ),
                               style: ElevatedButton.styleFrom(
                                 padding:
@@ -826,8 +840,9 @@ class _QrScreenState extends State<QrScreen> {
                           child: SizedBox(
                             height: 44,
                             child: OutlinedButton(
-                              onPressed: () => _showSnackBar(
-                                'جاري الاتصال بـ ${request.doctorName} (${request.contactPhone})',
+                              onPressed: () => ExternalActionsService.dialPhone(
+                                context,
+                                request.contactPhone,
                               ),
                               style: OutlinedButton.styleFrom(
                                 padding:

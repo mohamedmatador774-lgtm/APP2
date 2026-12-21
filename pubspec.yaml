@@ -23,6 +23,7 @@ dependencies:
   audioplayers: ^6.8.1
   hive_flutter: ^1.1.0
   crypto: ^3.0.3
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/state/view_state.dart';
@@ -8,6 +10,7 @@ import '../../models/hospital_model.dart';
 import '../../providers/hospitals_provider.dart';
 import '../../providers/notifications_provider.dart';
 import '../../providers/requests_provider.dart';
+import '../../services/external_actions_service.dart';
 import '../../widgets/empty_view.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_view.dart';
@@ -22,11 +25,17 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
+  static const LatLng _aswanCenter = LatLng(24.0889, 32.8997);
+  static const LatLng _userDemoLocation = LatLng(24.0862, 32.8962);
+
+  final MapController _mapController = MapController();
+  final TextEditingController _searchController = TextEditingController();
+
   HospitalModel? _selectedHospital;
   String _selectedFilter = 'الكل';
-  final TextEditingController _searchController = TextEditingController();
-  double _zoomScale = 1.0;
-  bool _showGridOverlay = true;
+  double _currentZoom = 13.0;
+  bool _satelliteMode = false;
+  bool _showInAppRoute = false;
 
   static const List<String> _filters = [
     'الكل',
@@ -36,18 +45,10 @@ class _MapScreenState extends State<MapScreen> {
     'بنك دم 24 ساعة',
   ];
 
-  static const List<Alignment> _pinAlignments = [
-    Alignment(0.32, -0.18), // University
-    Alignment(-0.22, 0.14), // Specialist
-    Alignment(-0.48, -0.25), // Health Insurance
-    Alignment(0.28, -0.58), // Kom Ombo
-    Alignment(-0.25, -0.72), // Daraw
-    Alignment(0.15, 0.25), // Fever hospital
-  ];
-
   @override
   void dispose() {
     _searchController.dispose();
+    _mapController.dispose();
     super.dispose();
   }
 
@@ -71,26 +72,39 @@ class _MapScreenState extends State<MapScreen> {
     return hospital.has24hBank ? '24س' : 'بنك دم';
   }
 
+  void _moveMapTo(LatLng target, double zoom) {
+    setState(() => _currentZoom = zoom.clamp(8.0, 18.0));
+    _mapController.move(target, _currentZoom);
+  }
+
   void _zoomIn() {
-    setState(() {
-      _zoomScale = (_zoomScale + 0.15).clamp(0.85, 1.45);
-    });
+    final center = _mapController.camera.center;
+    _moveMapTo(center, _currentZoom + 1.0);
   }
 
   void _zoomOut() {
-    setState(() {
-      _zoomScale = (_zoomScale - 0.15).clamp(0.85, 1.45);
-    });
+    final center = _mapController.camera.center;
+    _moveMapTo(center, _currentZoom - 1.0);
   }
 
   void _resetCenter(List<HospitalModel> hospitals) {
     setState(() {
-      _zoomScale = 1.0;
+      _showInAppRoute = false;
       if (hospitals.isNotEmpty) {
         _selectedHospital = hospitals.first;
       }
     });
+    _moveMapTo(
+      hospitals.isNotEmpty
+          ? LatLng(hospitals.first.latitude, hospitals.first.longitude)
+          : _aswanCenter,
+      13.2,
+    );
   }
+
+  String get _tileUrlTemplate => _satelliteMode
+      ? 'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}'
+      : 'https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}';
 
   @override
   Widget build(BuildContext context) {
@@ -124,8 +138,7 @@ class _MapScreenState extends State<MapScreen> {
 
     final activeSelection = _selectedHospital != null &&
             filteredHospitals.any((h) => h.id == _selectedHospital!.id)
-        ? filteredHospitals
-            .firstWhere((h) => h.id == _selectedHospital!.id)
+        ? filteredHospitals.firstWhere((h) => h.id == _selectedHospital!.id)
         : (filteredHospitals.isNotEmpty ? filteredHospitals.first : null);
 
     final selectedRequests = activeSelection == null
@@ -133,6 +146,10 @@ class _MapScreenState extends State<MapScreen> {
         : _activeRequestsForHospital(activeSelection, activeRequests);
     final primarySelectedRequest =
         selectedRequests.isNotEmpty ? selectedRequests.first : null;
+
+    final initialCenter = activeSelection != null
+        ? LatLng(activeSelection.latitude, activeSelection.longitude)
+        : _aswanCenter;
 
     return Scaffold(
       appBar: AppBar(
@@ -196,132 +213,189 @@ class _MapScreenState extends State<MapScreen> {
                     )
                   : Stack(
                       children: [
-                        // 1. Offline Interactive Vector Map Canvas
-                        Transform.scale(
-                          scale: _zoomScale,
-                          child: Stack(
-                            children: [
-                              Container(
-                                color: isDark
-                                    ? AppColors.mapDarkBg
-                                    : AppColors.mapLightBg,
-                                child: CustomPaint(
-                                  size: Size.infinite,
-                                  painter: AswanMapPainter(
-                                    isDark: isDark,
-                                    showGrid: _showGridOverlay,
+                        // 1. Live Interactive Google-Tile Map via FlutterMap
+                        FlutterMap(
+                          mapController: _mapController,
+                          options: MapOptions(
+                            initialCenter: initialCenter,
+                            initialZoom: _currentZoom,
+                            minZoom: 7,
+                            maxZoom: 18,
+                            onPositionChanged: (camera, hasGesture) {
+                              _currentZoom = camera.zoom;
+                            },
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate: _tileUrlTemplate,
+                              userAgentPackageName: 'com.lifestream.lifestream',
+                            ),
+                            if (_showInAppRoute && activeSelection != null)
+                              PolylineLayer(
+                                polylines: [
+                                  Polyline(
+                                    points: [
+                                      _userDemoLocation,
+                                      LatLng(
+                                        activeSelection.latitude,
+                                        activeSelection.longitude,
+                                      ),
+                                    ],
+                                    strokeWidth: 4.5,
+                                    color: AppColors.primary,
                                   ),
-                                ),
+                                ],
                               ),
-                              ...filteredHospitals.asMap().entries.map((entry) {
-                                final index = entry.key;
-                                final hospital = entry.value;
-                                final isSelected =
-                                    activeSelection?.id == hospital.id;
-                                final hospRequests = _activeRequestsForHospital(
-                                  hospital,
-                                  activeRequests,
-                                );
-                                final badgeLabel = _markerBadgeLabel(
-                                  hospital,
-                                  hospRequests,
-                                );
-                                final alignment = _pinAlignments[
-                                    index % _pinAlignments.length];
-
-                                return Align(
-                                  alignment: alignment,
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      setState(
-                                        () => _selectedHospital = hospital,
-                                      );
-                                    },
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isSelected
-                                                ? AppColors.primary
-                                                : AppColors.primaryDark,
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            border: Border.all(
-                                              color: Colors.white,
-                                              width: 2,
-                                            ),
-                                            boxShadow: const [
-                                              BoxShadow(
-                                                color: Colors.black38,
-                                                blurRadius: 6,
-                                                offset: Offset(0, 3),
-                                              ),
-                                            ],
-                                          ),
-                                          child: Directionality(
-                                            textDirection: TextDirection.ltr,
-                                            child: Text(
-                                              badgeLabel,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Icon(
-                                          Icons.location_on_rounded,
-                                          color: isSelected
-                                              ? AppColors.primary
-                                              : AppColors.primaryDark,
-                                          size: isSelected ? 38 : 30,
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: (isDark
-                                                    ? AppColors.darkSurface
-                                                    : AppColors.surface)
-                                                .withAlpha(230),
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                            border: Border.all(
-                                              color: isDark
-                                                  ? AppColors.darkBorder
-                                                  : AppColors.border,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            hospital.name
-                                                .split(' ')
-                                                .take(3)
-                                                .join(' '),
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                              color: isDark
-                                                  ? AppColors.darkTextPrimary
-                                                  : AppColors.textPrimary,
-                                            ),
-                                          ),
+                            MarkerLayer(
+                              markers: [
+                                // User Reference Location in Aswan
+                                Marker(
+                                  point: _userDemoLocation,
+                                  width: 34,
+                                  height: 34,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.shade600,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 2.5,
+                                      ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Colors.black26,
+                                          blurRadius: 6,
                                         ),
                                       ],
                                     ),
+                                    child: const Icon(
+                                      Icons.my_location_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    ),
                                   ),
-                                );
-                              }),
-                            ],
-                          ),
+                                ),
+                                // Hospital Markers
+                                ...filteredHospitals.map((hospital) {
+                                  final isSelected =
+                                      activeSelection?.id == hospital.id;
+                                  final hospRequests =
+                                      _activeRequestsForHospital(
+                                    hospital,
+                                    activeRequests,
+                                  );
+                                  final badgeLabel = _markerBadgeLabel(
+                                    hospital,
+                                    hospRequests,
+                                  );
+                                  return Marker(
+                                    point: LatLng(
+                                      hospital.latitude,
+                                      hospital.longitude,
+                                    ),
+                                    width: 140,
+                                    height: 86,
+                                    alignment: Alignment.topCenter,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedHospital = hospital;
+                                        });
+                                        _moveMapTo(
+                                          LatLng(
+                                            hospital.latitude,
+                                            hospital.longitude,
+                                          ),
+                                          14.0,
+                                        );
+                                      },
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? AppColors.primary
+                                                  : AppColors.primaryDark,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: Colors.white,
+                                                width: 1.8,
+                                              ),
+                                              boxShadow: const [
+                                                BoxShadow(
+                                                  color: Colors.black38,
+                                                  blurRadius: 5,
+                                                  offset: Offset(0, 2),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Directionality(
+                                              textDirection: TextDirection.ltr,
+                                              child: Text(
+                                                badgeLabel,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          Icon(
+                                            Icons.location_on_rounded,
+                                            color: isSelected
+                                                ? AppColors.primary
+                                                : AppColors.primaryDark,
+                                            size: isSelected ? 34 : 28,
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 1.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: (isDark
+                                                      ? AppColors.darkSurface
+                                                      : AppColors.surface)
+                                                  .withAlpha(235),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              border: Border.all(
+                                                color: isDark
+                                                    ? AppColors.darkBorder
+                                                    : AppColors.border,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              hospital.name
+                                                  .split(' ')
+                                                  .take(3)
+                                                  .join(' '),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: isDark
+                                                    ? AppColors.darkTextPrimary
+                                                    : AppColors.textPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ],
                         ),
 
                         // 2. Top Floating Search & Filter Bar
@@ -438,10 +512,16 @@ class _MapScreenState extends State<MapScreen> {
                           child: Column(
                             children: [
                               _MapControlButton(
-                                icon: Icons.layers_outlined,
-                                tooltip: 'إظهار/إخفاء الشبكة',
+                                icon: _satelliteMode
+                                    ? Icons.map_outlined
+                                    : Icons.layers_outlined,
+                                tooltip: _satelliteMode
+                                    ? 'خريطة الشوارع'
+                                    : 'خريطة القمر الصناعي',
+                                iconColor:
+                                    _satelliteMode ? AppColors.primary : null,
                                 onTap: () => setState(
-                                  () => _showGridOverlay = !_showGridOverlay,
+                                  () => _satelliteMode = !_satelliteMode,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -476,6 +556,15 @@ class _MapScreenState extends State<MapScreen> {
                             child: _HospitalBottomSheet(
                               hospital: activeSelection,
                               activeRequest: primarySelectedRequest,
+                              onShowDirections: () {
+                                setState(() => _showInAppRoute = true);
+                                ExternalActionsService.openDirections(
+                                  context,
+                                  latitude: activeSelection.latitude,
+                                  longitude: activeSelection.longitude,
+                                  label: activeSelection.name,
+                                );
+                              },
                             ),
                           )
                         else
@@ -543,10 +632,12 @@ class _MapControlButton extends StatelessWidget {
 class _HospitalBottomSheet extends StatelessWidget {
   final HospitalModel hospital;
   final BloodRequestModel? activeRequest;
+  final VoidCallback onShowDirections;
 
   const _HospitalBottomSheet({
     required this.hospital,
     required this.activeRequest,
+    required this.onShowDirections,
   });
 
   @override
@@ -692,20 +783,26 @@ class _HospitalBottomSheet extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkSurfaceContainer
-                      : AppColors.surfaceVariant,
-                  shape: BoxShape.circle,
+              if (req != null)
+                TextButton(
+                  onPressed: () => context.push('/request-details/${req.id}'),
+                  child: const Text('تفاصيل الطلب'),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.darkSurfaceContainer
+                        : AppColors.surfaceVariant,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.verified_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.verified_rounded,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -757,23 +854,11 @@ class _HospitalBottomSheet extends StatelessWidget {
             children: [
               Expanded(
                 child: PrimaryButton(
-                  text: req != null ? 'تفاصيل طلب الدم' : 'تواصل مع المستشفى',
-                  icon: req != null
-                      ? Icons.volunteer_activism_rounded
-                      : Icons.phone_rounded,
+                  text: 'تواصل مع المستشفى',
+                  icon: Icons.phone_rounded,
                   height: 44,
                   onPressed: () {
-                    if (req != null) {
-                      context.push('/request-details/${req.id}');
-                      return;
-                    }
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'جاري الاتصال بـ ${hospital.name}: ${hospital.phone}',
-                        ),
-                      ),
-                    );
+                    ExternalActionsService.dialPhone(context, hospital.phone);
                   },
                 ),
               ),
@@ -783,15 +868,7 @@ class _HospitalBottomSheet extends StatelessWidget {
                   text: 'الاتجاهات عبر الخريطة',
                   icon: Icons.directions_rounded,
                   height: 44,
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'الاتجاهات إلى ${hospital.name} (${hospital.address})',
-                        ),
-                      ),
-                    );
-                  },
+                  onPressed: onShowDirections,
                 ),
               ),
             ],
@@ -800,79 +877,4 @@ class _HospitalBottomSheet extends StatelessWidget {
       ),
     );
   }
-}
-
-// Stylized Offline Vector Map Painter for Aswan
-class AswanMapPainter extends CustomPainter {
-  final bool isDark;
-  final bool showGrid;
-
-  AswanMapPainter({required this.isDark, this.showGrid = true});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paintBg = Paint()
-      ..color = isDark ? AppColors.mapDarkBg : AppColors.mapLightBg
-      ..style = PaintingStyle.fill;
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paintBg);
-
-    if (showGrid) {
-      final gridPaint = Paint()
-        ..color = (isDark ? Colors.white : Colors.black).withAlpha(14)
-        ..strokeWidth = 1;
-      const step = 48.0;
-      for (double x = 0; x < size.width; x += step) {
-        canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-      }
-      for (double y = 0; y < size.height; y += step) {
-        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-      }
-    }
-
-    // River Nile Curve
-    final nilePaint = Paint()
-      ..color = isDark ? AppColors.mapNileDark : AppColors.mapNileLight
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 46
-      ..strokeCap = StrokeCap.round;
-
-    final nilePath = Path()
-      ..moveTo(size.width * 0.5, -20)
-      ..quadraticBezierTo(
-        size.width * 0.35,
-        size.height * 0.3,
-        size.width * 0.4,
-        size.height * 0.6,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.45,
-        size.height * 0.8,
-        size.width * 0.38,
-        size.height + 20,
-      );
-
-    canvas.drawPath(nilePath, nilePaint);
-
-    // Sadat Road
-    final roadPaint = Paint()
-      ..color = isDark ? AppColors.mapRoadDark : AppColors.mapRoadLight
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
-      ..strokeCap = StrokeCap.round;
-
-    final roadPath = Path()
-      ..moveTo(size.width * 0.2, 0)
-      ..quadraticBezierTo(
-        size.width * 0.3,
-        size.height * 0.5,
-        size.width * 0.25,
-        size.height,
-      );
-
-    canvas.drawPath(roadPath, roadPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant AswanMapPainter oldDelegate) =>
-      oldDelegate.isDark != isDark || oldDelegate.showGrid != showGrid;
 }

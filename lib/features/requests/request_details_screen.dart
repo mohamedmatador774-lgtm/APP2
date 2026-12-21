@@ -1,13 +1,18 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/state/view_state.dart';
 import '../../models/blood_request_model.dart';
+import '../../models/hospital_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/donations_provider.dart';
+import '../../providers/hospitals_provider.dart';
 import '../../providers/requests_provider.dart';
+import '../../services/external_actions_service.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_view.dart';
 import '../../widgets/primary_button.dart';
@@ -130,10 +135,14 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final requestsProvider = context.watch<RequestsProvider?>();
     final donationsProvider = context.watch<DonationsProvider?>();
+    final hospitalsProvider = context.watch<HospitalsProvider?>();
     final authProvider = context.watch<AuthProvider?>();
 
     final BloodRequestModel? request =
         requestsProvider?.getById(widget.requestId);
+    final HospitalModel? hospital = request != null
+        ? hospitalsProvider?.getById(request.hospitalId)
+        : null;
     final status = requestsProvider?.status ?? ViewStatus.data;
 
     final currentDonorId = authProvider?.currentUser?.id;
@@ -204,7 +213,13 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                                       request.unitsCollected,
                                 ),
                                 const SizedBox(height: 14),
-                                _buildMapLocationCard(theme, isDark),
+                                _buildMapLocationCard(
+                                  context,
+                                  theme,
+                                  isDark,
+                                  request,
+                                  hospital,
+                                ),
                                 const SizedBox(height: 14),
                                 _buildMedicalTeamCard(theme, isDark, request),
                                 const SizedBox(height: 14),
@@ -218,6 +233,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                           theme,
                           isDark,
                           request,
+                          hospital: hospital,
                           alreadyResponded: alreadyResponded,
                         ),
                       ],
@@ -716,7 +732,17 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     );
   }
 
-  Widget _buildMapLocationCard(ThemeData theme, bool isDark) {
+  Widget _buildMapLocationCard(
+    BuildContext context,
+    ThemeData theme,
+    bool isDark,
+    BloodRequestModel request,
+    HospitalModel? hospital,
+  ) {
+    final lat = hospital?.latitude ?? 24.0889;
+    final lng = hospital?.longitude ?? 32.8997;
+    final point = LatLng(lat, lng);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -758,38 +784,49 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: SizedBox(
-                height: 136,
+                height: 156,
                 width: double.infinity,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(
-                      'assets/images/hospital_map.png',
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.location_on_rounded,
-                            size: 40,
-                            color: theme.colorScheme.primary,
-                          ),
-                        );
-                      },
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            theme.colorScheme.onSurface
-                                .withAlpha(isDark ? 160 : 90),
-                            theme.colorScheme.surface.withAlpha(0),
-                          ],
+                    FlutterMap(
+                      options: MapOptions(
+                        initialCenter: point,
+                        initialZoom: 15.0,
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
                         ),
                       ),
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
+                          userAgentPackageName: 'com.lifestream.lifestream',
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: point,
+                              width: 44,
+                              height: 44,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primary
+                                      .withAlpha(45),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.location_on_rounded,
+                                    color: theme.colorScheme.primary,
+                                    size: 32,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                     Positioned(
                       right: 10,
@@ -797,40 +834,56 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                       left: 10,
                       child: Align(
                         alignment: AlignmentDirectional.bottomStart,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
+                        child: InkWell(
+                          onTap: () => ExternalActionsService.openDirections(
+                            context,
+                            latitude: lat,
+                            longitude: lng,
+                            label: request.hospitalName,
                           ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surface.withAlpha(240),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: theme.colorScheme.outline.withAlpha(120),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
                             ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary,
-                                  shape: BoxShape.circle,
-                                ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface.withAlpha(242),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: theme.colorScheme.outline.withAlpha(120),
                               ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'بوابة الطوارئ رقم 2 (استقبال المتبرعين)',
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: theme.colorScheme.onSurface,
-                                    fontWeight: FontWeight.w700,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary,
+                                    shape: BoxShape.circle,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'بوابة الطوارئ رقم 2 • افتح في خرائط جوجل',
+                                    style:
+                                        theme.textTheme.labelMedium?.copyWith(
+                                      color: theme.colorScheme.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.open_in_new_rounded,
+                                  size: 14,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1085,8 +1138,11 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     ThemeData theme,
     bool isDark,
     BloodRequestModel request, {
+    required HospitalModel? hospital,
     required bool alreadyResponded,
   }) {
+    final lat = hospital?.latitude ?? 24.0889;
+    final lng = hospital?.longitude ?? 32.8997;
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -1176,8 +1232,9 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                       height: 44,
                       child: OutlinedButton(
                         onPressed: () {
-                          _showMessage(
-                            'جاري الاتصال بـ ${request.doctorName} (${request.contactPhone})',
+                          ExternalActionsService.dialPhone(
+                            context,
+                            request.contactPhone,
                           );
                         },
                         style: OutlinedButton.styleFrom(
@@ -1214,8 +1271,11 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                       height: 44,
                       child: OutlinedButton(
                         onPressed: () {
-                          _showMessage(
-                            'جاري فتح الملاحة إلى ${request.hospitalName}',
+                          ExternalActionsService.openDirections(
+                            context,
+                            latitude: lat,
+                            longitude: lng,
+                            label: request.hospitalName,
                           );
                         },
                         style: OutlinedButton.styleFrom(
