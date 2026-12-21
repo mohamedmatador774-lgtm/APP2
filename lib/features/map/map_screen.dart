@@ -25,8 +25,8 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  static const LatLng _aswanCenter = LatLng(24.0889, 32.8997);
-  static const LatLng _userDemoLocation = LatLng(24.0862, 32.8962);
+  static const LatLng _aswanCenter = LatLng(24.08606, 32.90760);
+  static const LatLng _userDemoLocation = LatLng(24.08500, 32.89850);
 
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();

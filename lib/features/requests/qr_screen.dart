@@ -8,9 +8,11 @@ import '../../core/state/view_state.dart';
 import '../../models/blood_request_model.dart';
 import '../../models/donation_model.dart';
 import '../../models/hospital_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/donations_provider.dart';
 import '../../providers/hospitals_provider.dart';
 import '../../providers/requests_provider.dart';
+import '../../services/export_service.dart';
 import '../../services/external_actions_service.dart';
 import '../../widgets/loading_view.dart';
 
@@ -24,7 +26,9 @@ class QrScreen extends StatefulWidget {
 }
 
 class _QrScreenState extends State<QrScreen> {
+  final GlobalKey _qrCardBoundaryKey = GlobalKey();
   bool _isCancelling = false;
+  bool _isExporting = false;
 
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -40,6 +44,249 @@ class _QrScreenState extends State<QrScreen> {
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
     _showSnackBar('تم النسخ: $code');
+  }
+
+  Future<void> _saveQrAsImage(String code, String hospitalName) async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final path = await ExportService.saveAndShareQrImage(
+        _qrCardBoundaryKey,
+        code: code,
+        hospitalName: hospitalName,
+      );
+      if (!mounted) return;
+      _showSnackBar(
+        path != null
+            ? 'تم تجهيز صورة تصريح التبرع للحفظ والمشاركة'
+            : 'تعذر التقاط صورة التصريح حالياً',
+      );
+    } catch (_) {
+      if (mounted) {
+        _showSnackBar('حدث خطأ أثناء حفظ صورة التصريح');
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  Future<void> _openWalletPassSheet(
+    BloodRequestModel request,
+    String code,
+  ) async {
+    final donorName =
+        context.read<AuthProvider?>()?.currentUser?.name ?? 'متبرع نبض الحياة';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final isDark = theme.brightness == Brightness.dark;
+        bool savingPdf = false;
+
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurface : AppColors.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkBorder : AppColors.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            AppColors.primary,
+                            AppColors.heroGradientEnd,
+                          ],
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'بطاقة المتبرع الرقمية',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withAlpha(45),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  request.bloodType,
+                                  textDirection: TextDirection.ltr,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            donorName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'الوجهة: ${request.hospitalName}',
+                            style: TextStyle(
+                              color: Colors.white.withAlpha(225),
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                QrImageView(
+                                  data: code,
+                                  size: 64,
+                                  backgroundColor: Colors.white,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'كود التحقق السريع',
+                                        style: TextStyle(
+                                          color: AppColors.textSecondary,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                      Directionality(
+                                        textDirection: TextDirection.ltr,
+                                        child: Text(
+                                          code,
+                                          style: const TextStyle(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              Navigator.pop(sheetContext);
+                              _copyCode(code);
+                            },
+                            icon: const Icon(Icons.copy_rounded, size: 18),
+                            label: const Text('نسخ الكود'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: savingPdf
+                                ? null
+                                : () async {
+                                    setModalState(() => savingPdf = true);
+                                    try {
+                                      await ExportService.exportPassAsPdf(
+                                        _qrCardBoundaryKey,
+                                        code: code,
+                                        hospitalName: request.hospitalName,
+                                      );
+                                      if (sheetContext.mounted) {
+                                        Navigator.pop(sheetContext);
+                                      }
+                                    } catch (_) {
+                                      setModalState(() => savingPdf = false);
+                                      if (mounted) {
+                                        _showSnackBar(
+                                          'تعذر تصدير البطاقة بصيغة PDF',
+                                        );
+                                      }
+                                    }
+                                  },
+                            icon: savingPdf
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.picture_as_pdf_rounded,
+                                    size: 18),
+                            label: const Text('حفظ البطاقة (PDF)'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _confirmCancel(DonationModel? donation) async {
@@ -353,8 +600,10 @@ class _QrScreenState extends State<QrScreen> {
     BloodRequestModel request,
     String code,
   ) {
-    return Card(
-      child: Padding(
+    return RepaintBoundary(
+      key: _qrCardBoundaryKey,
+      child: Card(
+        child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -587,9 +836,9 @@ class _QrScreenState extends State<QrScreen> {
                   child: SizedBox(
                     height: 44,
                     child: OutlinedButton(
-                      onPressed: () => _showSnackBar(
-                        'تم تجهيز بطاقة المتبرع وحفظها كصورة في المعرض',
-                      ),
+                      onPressed: _isExporting
+                          ? null
+                          : () => _saveQrAsImage(code, request.hospitalName),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.onSurface,
                         side: BorderSide(color: theme.colorScheme.outline),
@@ -598,11 +847,18 @@ class _QrScreenState extends State<QrScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.download_rounded,
-                            size: 18,
-                            color: theme.colorScheme.onSurface,
-                          ),
+                          if (_isExporting)
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          else
+                            Icon(
+                              Icons.download_rounded,
+                              size: 18,
+                              color: theme.colorScheme.onSurface,
+                            ),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
@@ -622,9 +878,7 @@ class _QrScreenState extends State<QrScreen> {
                   child: SizedBox(
                     height: 44,
                     child: OutlinedButton(
-                      onPressed: () => _showSnackBar(
-                        'تمت إضافة تصريح التبرع إلى محفظة الهاتف الرقمية',
-                      ),
+                      onPressed: () => _openWalletPassSheet(request, code),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.onSurface,
                         side: BorderSide(color: theme.colorScheme.outline),
@@ -657,6 +911,7 @@ class _QrScreenState extends State<QrScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 

@@ -16,6 +16,62 @@ import '../repositories/user_repository.dart';
 class SeedData {
   SeedData._();
 
+  static const String _coordsMigrationKey = 'hospitals_coords_v2';
+
+  static const Map<String, ({double lat, double lng, String address})>
+      _verifiedHospitalCoords = {
+    'hosp_1': (
+      lat: 24.08606,
+      lng: 32.90760,
+      address: 'شارع كسر الحجر، طريق المطار، أسوان',
+    ),
+    'hosp_2': (
+      lat: 24.10346,
+      lng: 32.92538,
+      address: 'حي الصداقة الجديدة، أسوان',
+    ),
+    'hosp_3': (
+      lat: 24.08900,
+      lng: 32.89950,
+      address: 'طريق السادات، حي شرق، أسوان',
+    ),
+    'hosp_4': (
+      lat: 24.48490,
+      lng: 32.94910,
+      address: 'شارع المستشفى، كوم أمبو',
+    ),
+    'hosp_5': (
+      lat: 24.41188,
+      lng: 32.92929,
+      address: 'شارع بورسعيد، دراو، أسوان',
+    ),
+    'hosp_6': (
+      lat: 24.07676,
+      lng: 32.89408,
+      address: 'طريق السادات، بجوار المسلة الناقصة، أسوان',
+    ),
+  };
+
+  static Future<void> _migrateHospitalCoordsIfNeeded({
+    required SettingsRepository settings,
+    required HospitalRepository hospitals,
+  }) async {
+    if (settings.getString(_coordsMigrationKey) == 'true') return;
+    for (final entry in _verifiedHospitalCoords.entries) {
+      final existing = await hospitals.getHospitalById(entry.key);
+      if (existing != null) {
+        await hospitals.saveHospital(
+          existing.copyWith(
+            latitude: entry.value.lat,
+            longitude: entry.value.lng,
+            address: entry.value.address,
+          ),
+        );
+      }
+    }
+    await settings.setString(_coordsMigrationKey, 'true');
+  }
+
   static Future<void> ensureSeeded({
     required SettingsRepository settings,
     required UserRepository users,
@@ -24,18 +80,24 @@ class SeedData {
     required DonationRepository donations,
     required NotificationRepository notifications,
   }) async {
-    if (settings.isSeeded()) return;
+    if (settings.isSeeded()) {
+      await _migrateHospitalCoordsIfNeeded(
+        settings: settings,
+        hospitals: hospitals,
+      );
+      return;
+    }
 
     final now = DateTime.now();
 
-    // 1. Hospitals in Aswan (6 hospitals matching _10 & _1 designs)
+    // 1. Hospitals in Aswan (6 hospitals with verified GPS coordinates)
     final seedHospitals = <HospitalModel>[
       const HospitalModel(
         id: 'hosp_1',
         name: 'مستشفى أسوان الجامعي',
         address: 'شارع كسر الحجر، طريق المطار، أسوان',
-        latitude: 24.0889,
-        longitude: 32.8997,
+        latitude: 24.08606,
+        longitude: 32.90760,
         phone: '0972304500',
         workingHours: 'متاح بنك دم 24 ساعة',
         has24hBank: true,
@@ -60,8 +122,8 @@ class SeedData {
         id: 'hosp_2',
         name: 'مستشفى أسوان التخصصي (الصداقة)',
         address: 'حي الصداقة الجديدة، أسوان',
-        latitude: 24.0678,
-        longitude: 32.9123,
+        latitude: 24.10346,
+        longitude: 32.92538,
         phone: '0972451200',
         workingHours: 'متاح بنك دم 24 ساعة',
         has24hBank: true,
@@ -86,8 +148,8 @@ class SeedData {
         id: 'hosp_3',
         name: 'مستشفى التأمين الصحي',
         address: 'طريق السادات، حي شرق، أسوان',
-        latitude: 24.0945,
-        longitude: 32.9050,
+        latitude: 24.08900,
+        longitude: 32.89950,
         phone: '0972315600',
         workingHours: 'متاح بنك دم 24 ساعة',
         has24hBank: true,
@@ -112,8 +174,8 @@ class SeedData {
         id: 'hosp_4',
         name: 'مستشفى كوم أمبو المركزي',
         address: 'شارع المستشفى، كوم أمبو',
-        latitude: 24.4756,
-        longitude: 32.9472,
+        latitude: 24.48490,
+        longitude: 32.94910,
         phone: '0973710200',
         workingHours: 'عمل مستمر 24 ساعة',
         has24hBank: true,
@@ -138,8 +200,8 @@ class SeedData {
         id: 'hosp_5',
         name: 'مستشفى دراو المركزي',
         address: 'شارع بورسعيد، دراو، أسوان',
-        latitude: 24.4050,
-        longitude: 32.9310,
+        latitude: 24.41188,
+        longitude: 32.92929,
         phone: '0973510400',
         workingHours: '8:00 ص - 10:00 م',
         has24hBank: false,
@@ -163,9 +225,9 @@ class SeedData {
       const HospitalModel(
         id: 'hosp_6',
         name: 'بنك دم مستشفى الحميات',
-        address: 'طريق السادات، أسوان',
-        latitude: 24.0810,
-        longitude: 32.8930,
+        address: 'طريق السادات، بجوار المسلة الناقصة، أسوان',
+        latitude: 24.07676,
+        longitude: 32.89408,
         phone: '0972321100',
         workingHours: 'متاح بنك دم 24 ساعة',
         has24hBank: true,
@@ -577,5 +639,6 @@ class SeedData {
 
     await notifications.createNotifications(seedNotifications);
     await settings.setSeeded(true);
+    await settings.setString(_coordsMigrationKey, 'true');
   }
 }

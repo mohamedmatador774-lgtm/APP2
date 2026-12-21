@@ -10,6 +10,7 @@ import '../../providers/admin_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notifications_provider.dart';
 import '../../providers/requests_provider.dart';
+import '../../services/export_service.dart';
 import '../../widgets/empty_view.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_view.dart';
@@ -140,6 +141,141 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     _showMessage('تم بث التنبيه العام بنجاح إلى $sentCount متبرع');
   }
 
+  Future<void> _openExportReportSheet(AdminProvider admin) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final isDark = theme.brightness == Brightness.dark;
+        bool exportingPdf = false;
+        bool exportingCsv = false;
+
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurface : AppColors.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color:
+                              isDark ? AppColors.darkBorder : AppColors.border,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'تصدير تقرير التبرعات والمخزون الشهري',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'اختر صيغة التقرير لحفظه أو مشاركته مباشرة من البيانات الحالية:',
+                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: exportingPdf || exportingCsv
+                          ? null
+                          : () async {
+                              setModalState(() => exportingPdf = true);
+                              try {
+                                await ExportService.exportAdminPdf(
+                                  totalDonors: admin.totalDonorsCount,
+                                  activeRequestsCount: admin.activeRequestsCount,
+                                  pendingRequestsCount:
+                                      admin.pendingRequests.length,
+                                  hospitals: admin.hospitals,
+                                );
+                                if (sheetContext.mounted) {
+                                  Navigator.pop(sheetContext);
+                                }
+                              } catch (_) {
+                                setModalState(() => exportingPdf = false);
+                                if (mounted) {
+                                  _showMessage(
+                                    'تعذر إنشاء ملف PDF، حاول مرة أخرى',
+                                    isError: true,
+                                  );
+                                }
+                              }
+                            },
+                      icon: exportingPdf
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.picture_as_pdf_rounded),
+                      label: const Text('تصدير ومشاركة تقرير PDF'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: exportingPdf || exportingCsv
+                          ? null
+                          : () async {
+                              setModalState(() => exportingCsv = true);
+                              try {
+                                await ExportService.exportAdminCsv(
+                                  totalDonors: admin.totalDonorsCount,
+                                  activeRequestsCount: admin.activeRequestsCount,
+                                  pendingRequestsCount:
+                                      admin.pendingRequests.length,
+                                  hospitals: admin.hospitals,
+                                  activeRequests: admin.activeRequests,
+                                );
+                                if (sheetContext.mounted) {
+                                  Navigator.pop(sheetContext);
+                                }
+                              } catch (_) {
+                                setModalState(() => exportingCsv = false);
+                                if (mounted) {
+                                  _showMessage(
+                                    'تعذر إنشاء ملف Excel، حاول مرة أخرى',
+                                    isError: true,
+                                  );
+                                }
+                              }
+                            },
+                      icon: exportingCsv
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.table_chart_outlined),
+                      label: const Text('تصدير ومشاركة جدول Excel (CSV)'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -244,7 +380,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                       'إجراءات الإدارة السريعة',
                                     ),
                                     const SizedBox(height: 12),
-                                    _quickActions(theme),
+                                    _quickActions(theme, adminProvider),
                                     const SizedBox(height: 20),
                                   ],
                                 ),
@@ -844,7 +980,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _quickActions(ThemeData theme) {
+  Widget _quickActions(ThemeData theme, AdminProvider admin) {
     return Column(
       children: [
         SizedBox(
@@ -869,9 +1005,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
-            onPressed: () {
-              _showMessage('تم تجهيز تقرير التبرعات والمخزون الشهري');
-            },
+            onPressed: () => _openExportReportSheet(admin),
             style: OutlinedButton.styleFrom(
               foregroundColor: theme.colorScheme.primary,
               side: BorderSide(color: theme.colorScheme.primary),

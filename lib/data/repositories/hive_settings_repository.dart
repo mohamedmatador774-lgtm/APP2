@@ -63,4 +63,12 @@ class HiveSettingsRepository implements SettingsRepository {
   Future<void> setSeeded(bool seeded) async {
     await _hive.settingsBox.put(_seededKey, seeded ? 'true' : 'false');
   }
+
+  @override
+  String? getString(String key) => _hive.settingsBox.get(key);
+
+  @override
+  Future<void> setString(String key, String value) async {
+    await _hive.settingsBox.put(key, value);
+  }
 }

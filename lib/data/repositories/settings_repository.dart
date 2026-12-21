@@ -13,4 +13,7 @@ abstract class SettingsRepository {
 
   bool isSeeded();
   Future<void> setSeeded(bool seeded);
+
+  String? getString(String key);
+  Future<void> setString(String key, String value);
 }
