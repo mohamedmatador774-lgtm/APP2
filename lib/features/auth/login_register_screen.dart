@@ -3,7 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
-import '../../services/mock_data_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/notifications_provider.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/blood_type_chip.dart';
 import '../../widgets/primary_button.dart';
@@ -29,6 +30,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
   // Registration controllers
   final _fullNameController = TextEditingController();
   final _registerPhoneController = TextEditingController();
+  final _registerPasswordController = TextEditingController();
   final _ageController = TextEditingController();
   final _weightController = TextEditingController();
   final _lastDonationController = TextEditingController();
@@ -37,12 +39,13 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
   final _loginPhoneController = TextEditingController();
   final _loginPasswordController = TextEditingController();
 
-  // المدينة بدون قيمة مبدئية عشان الـ validation الإلزامي يبقى له معنى
   String? _selectedCity;
   String? _selectedBloodType;
+  DateTime? _pickedLastDonationDate;
 
   bool _neverDonated = false;
   bool _healthPledgeAccepted = false;
+  bool _hideRegisterPassword = true;
   bool _hideLoginPassword = true;
 
   @override
@@ -52,9 +55,18 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant LoginRegisterScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTab != widget.initialTab) {
+      _selectedTab = widget.initialTab == 'login' ? 0 : 1;
+    }
+  }
+
+  @override
   void dispose() {
     _fullNameController.dispose();
     _registerPhoneController.dispose();
+    _registerPasswordController.dispose();
     _ageController.dispose();
     _weightController.dispose();
     _lastDonationController.dispose();
@@ -78,7 +90,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
 
     final pickedDate = await showDatePicker(
       context: context,
-      initialDate: now,
+      initialDate: _pickedLastDonationDate ?? now,
       firstDate: DateTime(1990),
       lastDate: now,
       helpText: 'اختر تاريخ آخر تبرع',
@@ -86,26 +98,29 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
       confirmText: 'تأكيد',
     );
 
-    if (pickedDate != null) {
+    if (pickedDate != null && mounted) {
       setState(() {
+        _pickedLastDonationDate = pickedDate;
         _lastDonationController.text = _formatDate(pickedDate);
       });
     }
   }
 
   void _showMessage(String message, {bool isError = false}) {
+    final colorScheme = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: isError ? AppColors.error : AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: isError ? colorScheme.error : AppColors.success,
         ),
       );
   }
 
   // ===================================================================
-  // Validators (مشتركة بين التابين)
+  // Validators
   // ===================================================================
 
   String? _validatePhone(String? value) {
@@ -114,6 +129,16 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
     }
     if (!RegExp(r'^01[0-9]{9}$').hasMatch(value.trim())) {
       return 'رقم الهاتف يجب أن يبدأ بـ 01 ويتكون من 11 رقم';
+    }
+    return null;
+  }
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'يرجى إدخال كلمة المرور';
+    }
+    if (value.length < 6) {
+      return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
     }
     return null;
   }
@@ -130,39 +155,89 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
   // Submit
   // ===================================================================
 
-  void _submitRegister() {
-    // validate() بتشمل كمان الـ FormField بتاع الفصيلة والإقرار الصحي،
-    // فرسايل الأخطاء كلها بتظهر تحت الحقول.
+  Future<void> _submitRegister() async {
     if (!_registerFormKey.currentState!.validate()) return;
 
-    final mockService = Provider.of<MockDataService>(
-      context,
-      listen: false,
-    );
+    final authProvider = context.read<AuthProvider?>();
+    if (authProvider == null) return;
 
-    final updatedUser = mockService.currentUser.copyWith(
+    final notificationsProvider = context.read<NotificationsProvider?>();
+    await authProvider.markOnboardingSeen();
+
+    final success = await authProvider.register(
       name: _fullNameController.text.trim(),
       phone: _registerPhoneController.text.trim(),
+      password: _registerPasswordController.text,
       bloodType: _selectedBloodType!,
       city: _selectedCity!,
+      area: _selectedCity!,
+      age: int.parse(_ageController.text.trim()),
       weightKg: double.parse(_weightController.text.trim()),
-      clearLastDonationDate: _neverDonated,
-      isAvailable: true,
+      lastDonationDate: _neverDonated ? null : _pickedLastDonationDate,
     );
 
-    mockService.updateUserProfile(updatedUser);
+    if (!mounted) return;
+
+    if (!success) {
+      _showMessage(
+        authProvider.errorMessage ?? 'تعذر إنشاء الحساب، حاول مرة أخرى',
+        isError: true,
+      );
+      return;
+    }
+
+    final user = authProvider.currentUser;
+    if (user != null) {
+      await notificationsProvider?.loadForUser(user.id);
+    }
+    if (!mounted) return;
 
     _showMessage('تم تسجيل حسابك بنجاح!');
-
     context.go('/home');
   }
 
-  void _submitLogin() {
+  Future<void> _submitLogin() async {
     if (!_loginFormKey.currentState!.validate()) return;
 
-    _showMessage('تم تسجيل الدخول بنجاح!');
+    final authProvider = context.read<AuthProvider?>();
+    if (authProvider == null) return;
 
-    context.go('/home');
+    final notificationsProvider = context.read<NotificationsProvider?>();
+    await authProvider.markOnboardingSeen();
+
+    final success = await authProvider.login(
+      phone: _loginPhoneController.text.trim(),
+      password: _loginPasswordController.text,
+    );
+
+    if (!mounted) return;
+
+    if (!success) {
+      _showMessage(
+        authProvider.errorMessage ?? 'رقم الهاتف أو كلمة المرور غير صحيحة',
+        isError: true,
+      );
+      return;
+    }
+
+    final user = authProvider.currentUser;
+    if (user != null) {
+      await notificationsProvider?.loadForUser(user.id);
+    }
+    if (!mounted) return;
+
+    _showMessage('تم تسجيل الدخول بنجاح!');
+    context.go(authProvider.isAdmin ? '/admin' : '/home');
+  }
+
+  void _onStaffLoginPressed() {
+    final authProvider = context.read<AuthProvider?>();
+    if (authProvider != null && authProvider.isAdmin) {
+      context.push('/admin');
+      return;
+    }
+    setState(() => _selectedTab = 0);
+    _showMessage('سجّل الدخول بحساب الإدارة المعتمد للوصول إلى لوحة التحكم');
   }
 
   // ===================================================================
@@ -172,7 +247,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isSubmitting = context.watch<AuthProvider?>()?.isSubmitting ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -189,16 +264,19 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.bloodtype_rounded,
-              color: AppColors.primary,
+              color: theme.colorScheme.primary,
             ),
             const SizedBox(width: 8),
-            Text(
-              AppConstants.appNameArabic,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
+            Flexible(
+              child: Text(
+                AppConstants.appNameArabic,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -212,7 +290,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
             Text(
               'منظومة بنوك الدم التفاعلية بأسوان',
               style: theme.textTheme.labelLarge?.copyWith(
-                color: AppColors.primary,
+                color: theme.colorScheme.primary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -221,7 +299,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
               _selectedTab == 1
                   ? 'انضم إلى شبكة منقذي الحياة في أسوان'
                   : 'تسجيل الدخول لحسابك',
-              style: theme.textTheme.headlineSmall?.copyWith(
+              style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -229,20 +307,16 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
             Text(
               _selectedTab == 1
                   ? 'سجل بياناتك للمشاركة في التبرع بالدم ومساعدة المرضى.'
-                  : 'أدخل بيانات حسابك للمتابعة.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: isDark
-                    ? AppColors.darkTextSecondary
-                    : AppColors.textSecondary,
-              ),
+                  : 'أدخل رقم الهاتف وكلمة المرور للمتابعة.',
+              style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 20),
-            _buildTabs(theme, isDark),
+            _buildTabs(theme),
             const SizedBox(height: 20),
             if (_selectedTab == 1)
-              _buildRegisterForm(theme, isDark)
+              _buildRegisterForm(theme, isSubmitting)
             else
-              _buildLoginForm(theme),
+              _buildLoginForm(theme, isSubmitting),
             const SizedBox(height: 24),
             Center(
               child: Column(
@@ -252,15 +326,15 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
                     style: theme.textTheme.bodyMedium,
                   ),
                   TextButton.icon(
-                    onPressed: () => context.push('/admin'),
-                    icon: const Icon(
+                    onPressed: isSubmitting ? null : _onStaffLoginPressed,
+                    icon: Icon(
                       Icons.verified_user_rounded,
-                      color: AppColors.primary,
+                      color: theme.colorScheme.primary,
                     ),
                     label: Text(
                       'تسجيل الدخول الطبي المعتمد',
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: AppColors.primary,
+                        color: theme.colorScheme.primary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -278,13 +352,11 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
   // Tabs
   // ===================================================================
 
-  Widget _buildTabs(ThemeData theme, bool isDark) {
+  Widget _buildTabs(ThemeData theme) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.darkSurfaceContainer
-            : AppColors.surfaceVariant,
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -293,13 +365,11 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
             title: 'تسجيل الدخول',
             tabIndex: 0,
             theme: theme,
-            isDark: isDark,
           ),
           _buildTabButton(
             title: 'حساب متبرع جديد',
             tabIndex: 1,
             theme: theme,
-            isDark: isDark,
           ),
         ],
       ),
@@ -310,7 +380,6 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
     required String title,
     required int tabIndex,
     required ThemeData theme,
-    required bool isDark,
   }) {
     final selected = _selectedTab == tabIndex;
 
@@ -321,9 +390,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: selected
-                ? (isDark ? AppColors.darkSurface : AppColors.surface)
-                : Colors.transparent,
+            color: selected ? theme.colorScheme.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
@@ -331,10 +398,8 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
             textAlign: TextAlign.center,
             style: theme.textTheme.titleSmall?.copyWith(
               color: selected
-                  ? AppColors.primary
-                  : (isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.textSecondary),
+                  ? theme.colorScheme.primary
+                  : theme.textTheme.bodyMedium?.color,
               fontWeight: selected ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -347,7 +412,6 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
   // Register
   // ===================================================================
 
-  /// prefix فيه علم مصر +20
   Widget _egyptPrefix() {
     return const Padding(
       padding: EdgeInsetsDirectional.only(start: 12, end: 8),
@@ -362,7 +426,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
     );
   }
 
-  Widget _buildRegisterForm(ThemeData theme, bool isDark) {
+  Widget _buildRegisterForm(ThemeData theme, bool isSubmitting) {
     return Form(
       key: _registerFormKey,
       child: Column(
@@ -378,13 +442,10 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
               if (value == null || value.trim().isEmpty) {
                 return 'يرجى إدخال الاسم بالكامل';
               }
-
               final words = value.trim().split(RegExp(r'\s+'));
-
               if (words.length < 4) {
                 return 'يجب إدخال الاسم رباعياً (4 كلمات على الأقل)';
               }
-
               return null;
             },
           ),
@@ -399,6 +460,30 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
             keyboardType: TextInputType.phone,
             prefixIcon: _egyptPrefix(),
             validator: _validatePhone,
+          ),
+
+          const SizedBox(height: 16),
+
+          // Password
+          AppTextField(
+            label: 'كلمة المرور *',
+            hint: '6 أحرف على الأقل',
+            controller: _registerPasswordController,
+            obscureText: _hideRegisterPassword,
+            prefixIcon: const Icon(Icons.lock_outline_rounded),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _hideRegisterPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+              onPressed: () {
+                setState(
+                  () => _hideRegisterPassword = !_hideRegisterPassword,
+                );
+              },
+            ),
+            validator: _validatePassword,
           ),
 
           const SizedBox(height: 16),
@@ -473,6 +558,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
           const SizedBox(height: 10),
 
           FormField<String>(
+            initialValue: _selectedBloodType,
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'يرجى اختيار فصيلة الدم';
@@ -528,13 +614,10 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
                     if (value == null || value.trim().isEmpty) {
                       return 'مطلوب';
                     }
-
                     final age = int.tryParse(value.trim());
-
                     if (age == null || age < 18 || age > 60) {
                       return 'العمر من 18 إلى 60';
                     }
-
                     return null;
                   },
                 ),
@@ -552,13 +635,10 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
                     if (value == null || value.trim().isEmpty) {
                       return 'مطلوب';
                     }
-
                     final weight = double.tryParse(value.trim());
-
                     if (weight == null || weight < 50) {
                       return 'الوزن يجب أن يكون 50 أو أكثر';
                     }
-
                     return null;
                   },
                 ),
@@ -568,7 +648,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
 
           const SizedBox(height: 18),
 
-          // Last donation date: بيتقفل لما "لم أتبرع من قبل" تتعلّم
+          // Last donation date
           Opacity(
             opacity: _neverDonated ? 0.5 : 1,
             child: IgnorePointer(
@@ -590,7 +670,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             value: _neverDonated,
-            activeColor: AppColors.primary,
+            activeColor: theme.colorScheme.primary,
             title: Text(
               'لم أقم بالتبرع بالدم من قبل',
               style: theme.textTheme.bodySmall,
@@ -598,9 +678,9 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
             onChanged: (value) {
               setState(() {
                 _neverDonated = value ?? false;
-
                 if (_neverDonated) {
                   _lastDonationController.clear();
+                  _pickedLastDonationDate = null;
                 }
               });
             },
@@ -608,7 +688,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
 
           const SizedBox(height: 12),
 
-          // Health declaration (إلزامي) - الخطأ بيظهر تحت الـ checkbox
+          // Health declaration
           FormField<bool>(
             initialValue: _healthPledgeAccepted,
             validator: (_) => _healthPledgeAccepted
@@ -621,23 +701,19 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.darkSurfaceContainer
-                          : AppColors.surfaceVariant,
+                      color: theme.colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: field.hasError
                             ? theme.colorScheme.error
-                            : (isDark
-                                ? AppColors.darkBorder
-                                : AppColors.border),
+                            : theme.colorScheme.outline,
                       ),
                     ),
                     child: CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
                       value: _healthPledgeAccepted,
-                      activeColor: AppColors.primary,
+                      activeColor: theme.colorScheme.primary,
                       title: Text(
                         'أقر بأهليتي الصحية للتبرع بالدم، وأوافق على التواصل معي عند الحاجة لفصيلتي.',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -675,6 +751,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
           PrimaryButton(
             text: 'تأكيد التسجيل والانضمام للشبكة',
             icon: Icons.favorite_rounded,
+            isLoading: isSubmitting,
             onPressed: _submitRegister,
           ),
         ],
@@ -686,7 +763,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
   // Login
   // ===================================================================
 
-  Widget _buildLoginForm(ThemeData theme) {
+  Widget _buildLoginForm(ThemeData theme, bool isSubmitting) {
     return Form(
       key: _loginFormKey,
       child: Column(
@@ -719,17 +796,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
                 setState(() => _hideLoginPassword = !_hideLoginPassword);
               },
             ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'يرجى إدخال كلمة المرور';
-              }
-
-              if (value.length < 6) {
-                return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
-              }
-
-              return null;
-            },
+            validator: _validatePassword,
           ),
 
           Align(
@@ -737,7 +804,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
             child: TextButton(
               onPressed: () {
                 _showMessage(
-                  'سيتم إرسال تعليمات إعادة تعيين كلمة المرور إلى رقم هاتفك.',
+                  'لإعادة تعيين كلمة المرور تواصل مع إدارة بنك الدم الإقليمي بأسوان.',
                 );
               },
               child: const Text('نسيت كلمة المرور؟'),
@@ -749,7 +816,22 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
           PrimaryButton(
             text: 'تسجيل الدخول',
             icon: Icons.login_rounded,
+            isLoading: isSubmitting,
             onPressed: _submitLogin,
+          ),
+
+          const SizedBox(height: 10),
+
+          Center(
+            child: TextButton(
+              onPressed: isSubmitting
+                  ? null
+                  : () {
+                      context.read<AuthProvider?>()?.markOnboardingSeen();
+                      context.go('/home');
+                    },
+              child: const Text('التصفح كزائر للطوارئ'),
+            ),
           ),
         ],
       ),

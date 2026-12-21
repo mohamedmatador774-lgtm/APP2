@@ -32,7 +32,12 @@ enum _UrgencyOption {
 }
 
 class CreateRequestScreen extends StatefulWidget {
-  const CreateRequestScreen({super.key});
+  final String? initialBloodType;
+
+  const CreateRequestScreen({
+    super.key,
+    this.initialBloodType,
+  });
 
   @override
   State<CreateRequestScreen> createState() => _CreateRequestScreenState();
