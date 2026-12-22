@@ -25,7 +25,7 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  static const LatLng _aswanCenter = LatLng(24.08606, 32.90760);
+  static const LatLng _aswanCenter = LatLng(24.08647, 32.90747);
   static const LatLng _userDemoLocation = LatLng(24.08500, 32.89850);
 
   final MapController _mapController = MapController();
@@ -293,9 +293,9 @@ class _MapScreenState extends State<MapScreen> {
                                       hospital.latitude,
                                       hospital.longitude,
                                     ),
-                                    width: 140,
-                                    height: 86,
-                                    alignment: Alignment.topCenter,
+                                    width: 156,
+                                    height: 112,
+                                    alignment: Alignment.center,
                                     child: GestureDetector(
                                       onTap: () {
                                         setState(() {
@@ -306,89 +306,151 @@ class _MapScreenState extends State<MapScreen> {
                                             hospital.latitude,
                                             hospital.longitude,
                                           ),
-                                          14.0,
+                                          14.5,
                                         );
                                       },
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: isSelected
-                                                  ? AppColors.primary
-                                                  : AppColors.primaryDark,
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              border: Border.all(
-                                                color: Colors.white,
-                                                width: 1.8,
-                                              ),
-                                              boxShadow: const [
-                                                BoxShadow(
-                                                  color: Colors.black38,
-                                                  blurRadius: 5,
-                                                  offset: Offset(0, 2),
-                                                ),
-                                              ],
-                                            ),
-                                            child: Directionality(
-                                              textDirection: TextDirection.ltr,
-                                              child: Text(
-                                                badgeLabel,
-                                                style: const TextStyle(
+                                      child: SizedBox(
+                                        width: 156,
+                                        height: 112,
+                                        child: Stack(
+                                          alignment: Alignment.center,
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            // Exact coordinate anchor dot locked on (lat, lng)
+                                            Container(
+                                              width: isSelected ? 10 : 8,
+                                              height: isSelected ? 10 : 8,
+                                              decoration: BoxDecoration(
+                                                color: isSelected
+                                                    ? AppColors.primary
+                                                    : AppColors.primaryDark,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
                                                   color: Colors.white,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 11,
+                                                  width: 1.5,
+                                                ),
+                                                boxShadow: const [
+                                                  BoxShadow(
+                                                    color: Colors.black26,
+                                                    blurRadius: 3,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            // Pin + badge positioned strictly above the exact coordinate point
+                                            Positioned(
+                                              bottom: 56,
+                                              left: 0,
+                                              right: 0,
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: isSelected
+                                                          ? AppColors.primary
+                                                          : AppColors
+                                                              .primaryDark,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              12),
+                                                      border: Border.all(
+                                                        color: Colors.white,
+                                                        width: 1.8,
+                                                      ),
+                                                      boxShadow: const [
+                                                        BoxShadow(
+                                                          color: Colors.black38,
+                                                          blurRadius: 5,
+                                                          offset: Offset(0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    child: Directionality(
+                                                      textDirection:
+                                                          TextDirection.ltr,
+                                                      child: Text(
+                                                        badgeLabel,
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 11,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Transform.translate(
+                                                    offset: const Offset(0, 4),
+                                                    child: Icon(
+                                                      Icons.location_on_rounded,
+                                                      color: isSelected
+                                                          ? AppColors.primary
+                                                          : AppColors
+                                                              .primaryDark,
+                                                      size:
+                                                          isSelected ? 34 : 28,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            // Hospital label positioned strictly below the anchor dot
+                                            Positioned(
+                                              top: 61,
+                                              left: 4,
+                                              right: 4,
+                                              child: Center(
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 1.5,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: (isDark
+                                                            ? AppColors
+                                                                .darkSurface
+                                                            : AppColors.surface)
+                                                        .withAlpha(240),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            6),
+                                                    border: Border.all(
+                                                      color: isDark
+                                                          ? AppColors.darkBorder
+                                                          : AppColors.border,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    hospital.name
+                                                        .split(' ')
+                                                        .take(3)
+                                                        .join(' '),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 9.5,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: isDark
+                                                          ? AppColors
+                                                              .darkTextPrimary
+                                                          : AppColors
+                                                              .textPrimary,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                          Icon(
-                                            Icons.location_on_rounded,
-                                            color: isSelected
-                                                ? AppColors.primary
-                                                : AppColors.primaryDark,
-                                            size: isSelected ? 34 : 28,
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 1.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: (isDark
-                                                      ? AppColors.darkSurface
-                                                      : AppColors.surface)
-                                                  .withAlpha(235),
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                              border: Border.all(
-                                                color: isDark
-                                                    ? AppColors.darkBorder
-                                                    : AppColors.border,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              hospital.name
-                                                  .split(' ')
-                                                  .take(3)
-                                                  .join(' '),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.bold,
-                                                color: isDark
-                                                    ? AppColors.darkTextPrimary
-                                                    : AppColors.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   );

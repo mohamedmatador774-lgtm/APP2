@@ -755,8 +755,8 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     BloodRequestModel request,
     HospitalModel? hospital,
   ) {
-    final lat = hospital?.latitude ?? 24.0889;
-    final lng = hospital?.longitude ?? 32.8997;
+    final lat = hospital?.latitude ?? 24.08647;
+    final lng = hospital?.longitude ?? 32.90747;
     final point = LatLng(lat, lng);
 
     return Card(
@@ -823,21 +823,42 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                           markers: [
                             Marker(
                               point: point,
-                              width: 44,
-                              height: 44,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary
-                                      .withAlpha(45),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.location_on_rounded,
-                                    color: theme.colorScheme.primary,
-                                    size: 32,
+                              width: 48,
+                              height: 64,
+                              alignment: Alignment.center,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary
+                                          .withAlpha(45),
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    bottom: 30,
+                                    child: Icon(
+                                      Icons.location_on_rounded,
+                                      color: theme.colorScheme.primary,
+                                      size: 34,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -1157,8 +1178,8 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     required HospitalModel? hospital,
     required bool alreadyResponded,
   }) {
-    final lat = hospital?.latitude ?? 24.0889;
-    final lng = hospital?.longitude ?? 32.8997;
+    final lat = hospital?.latitude ?? 24.08647;
+    final lng = hospital?.longitude ?? 32.90747;
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
