@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/theme_provider.dart';
@@ -415,9 +419,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Text(
                                 currentUser.isAdmin
                                     ? 'إدارة النظام'
-                                    : (currentUser.isVerified
-                                        ? 'متبرع موثق'
-                                        : 'متبرع مسجل'),
+                                    : currentUser.isVerifiedStaff
+                                        ? 'طبيب / كادر موثق'
+                                        : currentUser.isPendingStaff
+                                            ? 'كادر بانتظار التوثيق'
+                                            : (currentUser.isVerified
+                                                ? 'متبرع موثق'
+                                                : 'متبرع مسجل'),
                                 style: TextStyle(
                                   color: currentUser.isVerified
                                       ? AppColors.success
@@ -508,6 +516,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
 
             const SizedBox(height: 16),
+
+            if (currentUser.hasStaffApplication) ...[
+              _buildStaffVerificationStatusCard(theme, isDark, currentUser),
+              const SizedBox(height: 16),
+            ],
 
             // 2. Emergency Availability Switch Card
             Container(
@@ -924,6 +937,237 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildStaffVerificationStatusCard(
+    ThemeData theme,
+    bool isDark,
+    UserModel user,
+  ) {
+    final isApproved = user.isVerifiedStaff;
+    final isPending = user.isPendingStaff;
+    final Color accentColor = isApproved
+        ? AppColors.success
+        : (isPending ? AppColors.warning : theme.colorScheme.error);
+    final Color containerColor = isApproved
+        ? AppColors.successContainer
+        : (isPending
+            ? AppColors.warningContainer
+            : theme.colorScheme.primaryContainer);
+    final IconData icon = isApproved
+        ? Icons.verified_user_rounded
+        : (isPending ? Icons.hourglass_top_rounded : Icons.error_outline_rounded);
+    final String title = isApproved
+        ? 'حساب كادر طبي موثق'
+        : (isPending
+            ? 'طلب اعتماد الكادر الطبي قيد المراجعة'
+            : 'تم رفض طلب الاعتماد الطبي');
+    final String subtitle = isApproved
+        ? 'يمكنك نشر بلاغات الاستغاثة فوراً مع شارة التوثيق الطبي.'
+        : (isPending
+            ? 'تراجع الإدارة المركزية رقم قيد النقابة وصورة الإثبات المرفقة.'
+            : (user.staffNotes.isNotEmpty
+                ? user.staffNotes
+                : 'يرجى إعادة إرفاق صورة واضحة لكارنيه النقابة للمراجعة.'));
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accentColor.withAlpha(130)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: containerColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: accentColor, size: 22),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: accentColor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${user.staffTitle.isNotEmpty ? user.staffTitle : 'كادر طبي'} • ${user.staffHospital.isNotEmpty ? user.staffHospital : user.city}',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
+          ),
+          if (user.staffLicense.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              'رقم القيد / الترخيص: ${user.staffLicense}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          if (user.isRejectedStaff) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _openResubmitStaffDocSheet(context, user),
+                icon: const Icon(Icons.upload_file_rounded, size: 18),
+                label: const Text('إعادة رفع صورة كارنيه النقابة'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openResubmitStaffDocSheet(
+    BuildContext context,
+    UserModel user,
+  ) async {
+    final authProvider = context.read<AuthProvider?>();
+    if (authProvider == null) return;
+
+    final licenseCtrl = TextEditingController(text: user.staffLicense);
+    Uint8List? pickedBytes;
+    String pickedBase64 = user.staffDocument;
+    bool saving = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final isDark = theme.brightness == Brightness.dark;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkSurface : AppColors.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(22),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'إعادة تقديم إثبات الصفة الطبية',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    AppTextField(
+                      label: 'رقم قيد النقابة / الترخيص *',
+                      hint: 'رقم القيد النقابي',
+                      controller: licenseCtrl,
+                    ),
+                    const SizedBox(height: 12),
+                    if (pickedBytes != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.memory(
+                          pickedBytes!,
+                          height: 120,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picker = ImagePicker();
+                        final file = await picker.pickImage(
+                          source: ImageSource.gallery,
+                          maxWidth: 900,
+                          imageQuality: 65,
+                        );
+                        if (file == null) return;
+                        final bytes = await file.readAsBytes();
+                        setModalState(() {
+                          pickedBytes = bytes;
+                          pickedBase64 = base64Encode(bytes);
+                        });
+                      },
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: Text(
+                        pickedBytes == null
+                            ? 'اختر صورة كارنيه النقابة'
+                            : 'تغيير الصورة',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    PrimaryButton(
+                      text: 'إرسال للمراجعة',
+                      isLoading: saving,
+                      onPressed: () async {
+                        if (licenseCtrl.text.trim().length < 4 ||
+                            pickedBase64.isEmpty) {
+                          return;
+                        }
+                        setModalState(() => saving = true);
+                        final ok = await authProvider.updateProfile(
+                          user.copyWith(
+                            staffLicense: licenseCtrl.text.trim(),
+                            staffDocument: pickedBase64,
+                            staffApprovalStatus: 'pending',
+                            staffNotes: 'تمت إعادة إرفاق إثبات الصفة الطبية',
+                          ),
+                        );
+                        if (!sheetContext.mounted) return;
+                        Navigator.pop(sheetContext);
+                        if (mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? 'تم إرسال المستند للمراجعة بنجاح'
+                                    : 'تعذر إرسال الطلب',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    licenseCtrl.dispose();
   }
 }
 

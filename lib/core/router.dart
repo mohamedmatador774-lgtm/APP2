@@ -54,6 +54,23 @@ GoRouter createAppRouter({
         return null;
       }
 
+      // Admin accounts operate exclusively in their administrative workspace
+      // and never enter donor-only flows.
+      if (isLoggedIn && isAdmin) {
+        const adminAllowedPrefixes = {
+          '/admin',
+          '/map',
+          '/notifications',
+          '/request-details',
+        };
+        final isAllowed = adminAllowedPrefixes.any(
+          (prefix) => location == prefix || location.startsWith('$prefix/'),
+        );
+        if (!isAllowed) {
+          return '/admin';
+        }
+      }
+
       // Guest users trying to access protected screens go to auth screen.
       final isProtected = _protectedPrefixes.any(
         (prefix) => location == prefix || location.startsWith('$prefix/'),

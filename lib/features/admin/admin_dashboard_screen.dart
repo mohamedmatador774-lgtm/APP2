@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/state/view_state.dart';
+import '../../core/theme_provider.dart';
 import '../../models/blood_request_model.dart';
 import '../../models/hospital_model.dart';
 import '../../models/user_model.dart';
@@ -23,6 +26,9 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  int _selectedTab = 0; // 0: Dashboard, 1: Admins/Staff, 2: Admin Account
+  final _userSearchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -30,6 +36,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       if (!mounted) return;
       context.read<AdminProvider?>()?.reload();
     });
+  }
+
+  @override
+  void dispose() {
+    _userSearchController.dispose();
+    super.dispose();
   }
 
   void _showMessage(String message, {bool isError = false}) {
@@ -72,9 +84,54 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final adminProvider = context.read<AdminProvider?>();
     if (adminProvider == null) return;
 
+    String rejectReason = '';
+    if (!approved) {
+      final reasonCtrl = TextEditingController();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: const Text('رفض طلب الاعتماد الطبي'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'أدخل سبب الرفض ليظهر للطبيب ${user.name} (اختياري):',
+                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: reasonCtrl,
+                  decoration: const InputDecoration(
+                    hintText: 'مثال: صورة كارنيه النقابة غير واضحة',
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('تأكيد الرفض'),
+              ),
+            ],
+          );
+        },
+      );
+      rejectReason = reasonCtrl.text.trim();
+      reasonCtrl.dispose();
+      if (confirmed != true || !mounted) return;
+    }
+
     final ok = approved
         ? await adminProvider.approveStaff(user)
-        : await adminProvider.rejectStaff(user);
+        : await adminProvider.rejectStaff(user, reason: rejectReason);
     if (!mounted) return;
 
     _showMessage(
@@ -85,6 +142,297 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           : (adminProvider.errorMessage ?? 'تعذر تنفيذ العملية'),
       isError: !ok,
     );
+  }
+
+  void _showStaffDocumentPreview(UserModel user) {
+    if (user.staffDocument.isEmpty) {
+      _showMessage('لا توجد صورة مرفقة لهذا الطلب', isError: true);
+      return;
+    }
+    try {
+      final bytes = base64Decode(user.staffDocument);
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          final theme = Theme.of(dialogContext);
+          return Dialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.badge_outlined,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'إثبات الصفة الطبية - ${user.name}',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => Navigator.pop(dialogContext),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      height: 320,
+                      width: double.infinity,
+                      child: InteractiveViewer(
+                        minScale: 0.8,
+                        maxScale: 4.0,
+                        child: Image.memory(
+                          bytes,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'رقم القيد: ${user.staffLicense} • اسحب بإصبعيك للتكبير',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    } catch (_) {
+      _showMessage('تعذر عرض صورة المستند المرفقة', isError: true);
+    }
+  }
+
+  Future<void> _openCreateAdminDialog(AdminProvider admin) async {
+    final formKey = GlobalKey<FormState>();
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final passwordCtrl = TextEditingController();
+    final titleCtrl = TextEditingController(text: 'مشرف إدارة مركزية');
+    bool saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              title: const Text('إضافة مشرف إدارة جديد'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: nameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'الاسم الكامل *',
+                          hintText: 'مثال: م. طارق محمود إدارة',
+                        ),
+                        validator: (v) => (v == null || v.trim().length < 4)
+                            ? 'أدخل اسماً صحيحاً'
+                            : null,
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          labelText: 'رقم الهاتف المحمول *',
+                          hintText: '01000000001',
+                        ),
+                        validator: (v) {
+                          if (v == null ||
+                              !RegExp(r'^01[0-9]{9}$').hasMatch(v.trim())) {
+                            return 'رقم من 11 رقم يبدأ بـ 01';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: passwordCtrl,
+                        obscureText: true,
+                        decoration: const InputDecoration(
+                          labelText: 'كلمة المرور *',
+                          hintText: '6 أحرف على الأقل',
+                        ),
+                        validator: (v) => (v == null || v.length < 6)
+                            ? '6 أحرف على الأقل'
+                            : null,
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: titleCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'المسمى الإداري',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                  child: const Text('إلغاء'),
+                ),
+                ElevatedButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          if (!formKey.currentState!.validate()) return;
+                          setDialogState(() => saving = true);
+                          final err = await admin.createAdminAccount(
+                            name: nameCtrl.text,
+                            phone: phoneCtrl.text,
+                            password: passwordCtrl.text,
+                            title: titleCtrl.text,
+                          );
+                          if (!dialogContext.mounted) return;
+                          if (err != null) {
+                            setDialogState(() => saving = false);
+                            _showMessage(err, isError: true);
+                            return;
+                          }
+                          Navigator.pop(dialogContext);
+                          _showMessage('تم إنشاء حساب المشرف بنجاح');
+                        },
+                  child: saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('إنشاء المشرف'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    nameCtrl.dispose();
+    phoneCtrl.dispose();
+    passwordCtrl.dispose();
+    titleCtrl.dispose();
+  }
+
+  Future<void> _confirmPromoteUser(AdminProvider admin, UserModel user) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('ترقية مستخدم إلى مشرف'),
+        content: Text(
+          'هل تريد منح ${user.name} (${user.phone}) صلاحيات الإدارة المركزية (أدمن)؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('ترقية لأدمن'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await admin.promoteToAdmin(user);
+    if (!mounted) return;
+    _showMessage(
+      ok
+          ? 'تمت ترقية ${user.name} إلى مشرف إدارة بنجاح'
+          : (admin.errorMessage ?? 'تعذر ترقية المستخدم'),
+      isError: !ok,
+    );
+  }
+
+  Future<void> _confirmRevokeAdmin(
+    AdminProvider admin,
+    UserModel target,
+    String currentAdminId,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('سحب صلاحية الإشراف'),
+        content: Text(
+          'هل تريد سحب صلاحيات الإدارة من ${target.name}؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأكيد السحب'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await admin.revokeAdmin(target, currentAdminId: currentAdminId);
+    if (!mounted) return;
+    _showMessage(
+      ok
+          ? 'تم سحب صلاحية الإشراف من ${target.name}'
+          : (admin.errorMessage ?? 'تعذر تنفيذ العملية'),
+      isError: !ok,
+    );
+  }
+
+  Future<void> _confirmAdminLogout(AuthProvider? authProvider) async {
+    if (authProvider == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('تسجيل الخروج'),
+        content: const Text('هل تريد تسجيل الخروج من حساب الإدارة؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('خروج'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await authProvider.logout();
+    if (mounted) {
+      context.go('/login-register?tab=login');
+    }
   }
 
   Future<void> _confirmEmergencyBroadcast() async {
@@ -323,70 +671,27 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       : RefreshIndicator(
                           color: theme.colorScheme.primary,
                           onRefresh: () async {
-                            await adminProvider.reload();
+                            await adminProvider?.reload();
                           },
-                          child: SingleChildScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                            child: Center(
-                              child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 1050),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    _pageTitle(theme),
-                                    const SizedBox(height: 16),
-                                    _statsSection(theme, adminProvider!),
-                                    const SizedBox(height: 26),
-                                    _sectionTitle(
+                          child: _selectedTab == 0
+                              ? _buildDashboardTab(
+                                  theme,
+                                  isDark,
+                                  adminProvider!,
+                                  pendingRequests,
+                                  pendingStaff,
+                                  hospitals,
+                                )
+                              : _selectedTab == 1
+                                  ? _buildAdminsManagementTab(
                                       theme,
-                                      'طلبات الاستغاثة بانتظار الاعتماد',
-                                      trailing:
-                                          '${pendingRequests.length} طلب فوري',
-                                      alert: true,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    _emergencySection(
+                                      adminProvider!,
+                                      authProvider?.currentUser,
+                                    )
+                                  : _buildAdminAccountTab(
                                       theme,
-                                      isDark,
-                                      pendingRequests,
+                                      authProvider,
                                     ),
-                                    const SizedBox(height: 26),
-                                    _sectionTitle(
-                                      theme,
-                                      'طلبات اعتماد الكوادر والمراكز',
-                                      trailing:
-                                          '${pendingStaff.length} بانتظار المراجعة',
-                                    ),
-                                    const SizedBox(height: 12),
-                                    _verificationSection(theme, pendingStaff),
-                                    const SizedBox(height: 26),
-                                    _sectionTitle(
-                                      theme,
-                                      'حالة مخزون بنوك دم المحافظة',
-                                      trailing: '${hospitals.length} مراكز',
-                                    ),
-                                    const SizedBox(height: 12),
-                                    _inventorySection(
-                                      theme,
-                                      isDark,
-                                      hospitals,
-                                    ),
-                                    const SizedBox(height: 26),
-                                    _sectionTitle(
-                                      theme,
-                                      'إجراءات الإدارة السريعة',
-                                    ),
-                                    const SizedBox(height: 12),
-                                    _quickActions(theme, adminProvider),
-                                    const SizedBox(height: 20),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
                         ),
             ),
             _bottomNavigation(theme),
@@ -465,18 +770,399 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
           ),
           InkWell(
-            onTap: () => context.go('/profile'),
+            onTap: () => setState(() => _selectedTab = 2),
             borderRadius: BorderRadius.circular(20),
             child: CircleAvatar(
               radius: 19,
               backgroundColor: theme.colorScheme.primaryContainer,
               child: Icon(
-                Icons.person,
+                Icons.shield_outlined,
                 color: theme.colorScheme.primary,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildDashboardTab(
+    ThemeData theme,
+    bool isDark,
+    AdminProvider adminProvider,
+    List<BloodRequestModel> pendingRequests,
+    List<UserModel> pendingStaff,
+    List<HospitalModel> hospitals,
+  ) {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1050),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _pageTitle(theme),
+              const SizedBox(height: 16),
+              _statsSection(theme, adminProvider),
+              const SizedBox(height: 26),
+              _sectionTitle(
+                theme,
+                'طلبات الاستغاثة بانتظار الاعتماد',
+                trailing: '${pendingRequests.length} طلب فوري',
+                alert: true,
+              ),
+              const SizedBox(height: 12),
+              _emergencySection(theme, isDark, pendingRequests),
+              const SizedBox(height: 26),
+              _sectionTitle(
+                theme,
+                'طلبات اعتماد الكوادر والمراكز',
+                trailing: '${pendingStaff.length} بانتظار المراجعة',
+              ),
+              const SizedBox(height: 12),
+              _verificationSection(theme, pendingStaff),
+              const SizedBox(height: 26),
+              _sectionTitle(
+                theme,
+                'حالة مخزون بنوك دم المحافظة',
+                trailing: '${hospitals.length} مراكز',
+              ),
+              const SizedBox(height: 12),
+              _inventorySection(theme, isDark, hospitals),
+              const SizedBox(height: 26),
+              _sectionTitle(theme, 'إجراءات الإدارة السريعة'),
+              const SizedBox(height: 12),
+              _quickActions(theme, adminProvider),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAdminsManagementTab(
+    ThemeData theme,
+    AdminProvider admin,
+    UserModel? currentAdmin,
+  ) {
+    final query = _userSearchController.text.trim();
+    final filteredCandidates = admin.nonAdminUsers.where((u) {
+      if (query.isEmpty) return true;
+      return u.name.contains(query) ||
+          u.phone.contains(query) ||
+          u.staffHospital.contains(query);
+    }).toList();
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1050),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'إدارة المشرفين والصلاحيات',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'إنشاء حساب مشرف جديد أو ترقية أحد المستخدمين لإدارة المنظومة',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: () => _openCreateAdminDialog(admin),
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.colorScheme.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: const StadiumBorder(),
+                ),
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text(
+                  'إنشاء حساب مشرف جديد',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 22),
+              _sectionTitle(
+                theme,
+                'المشرفون الحاليون',
+                trailing: '${admin.admins.length} مشرف',
+              ),
+              const SizedBox(height: 10),
+              ...admin.admins.map((item) {
+                final isSelf = item.id == currentAdmin?.id;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: _cardDecoration(theme),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        child: Icon(
+                          Icons.shield_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.name,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${item.phone} • ${item.staffTitle.isNotEmpty ? item.staffTitle : 'إدارة مركزية'}',
+                              style: theme.textTheme.labelSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (isSelf)
+                        _tag(
+                          theme,
+                          'حسابك الحالي',
+                          AppColors.successContainer,
+                          AppColors.success,
+                        )
+                      else
+                        TextButton(
+                          onPressed: () => _confirmRevokeAdmin(
+                            admin,
+                            item,
+                            currentAdmin?.id ?? '',
+                          ),
+                          child: const Text('سحب الصلاحية'),
+                        ),
+                    ],
+                  ),
+                );
+              }),
+              const SizedBox(height: 22),
+              _sectionTitle(
+                theme,
+                'ترقية مستخدم أو طبيب إلى مشرف',
+                trailing: '${filteredCandidates.length} حساب',
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _userSearchController,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  hintText: 'ابحث بالاسم أو رقم الهاتف للترقية...',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (filteredCandidates.isEmpty)
+                _emptyState(
+                  theme,
+                  icon: Icons.person_search_outlined,
+                  message: 'لا توجد حسابات مطابقة للبحث',
+                )
+              else
+                ...filteredCandidates.map((candidate) {
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: _cardDecoration(theme),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor:
+                              theme.colorScheme.surfaceContainerHighest,
+                          child: Icon(
+                            candidate.isVerifiedStaff
+                                ? Icons.medical_services_outlined
+                                : Icons.person_outline,
+                            color: candidate.isVerifiedStaff
+                                ? AppColors.success
+                                : theme.colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                candidate.name,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                candidate.isVerifiedStaff
+                                    ? '${candidate.phone} • ${candidate.staffTitle} (${candidate.staffHospital})'
+                                    : '${candidate.phone} • ${candidate.city}',
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              _confirmPromoteUser(admin, candidate),
+                          icon: const Icon(
+                            Icons.admin_panel_settings_outlined,
+                            size: 16,
+                          ),
+                          label: const Text('ترقية'),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAdminAccountTab(
+    ThemeData theme,
+    AuthProvider? authProvider,
+  ) {
+    final user = authProvider?.currentUser;
+    final themeProvider = context.watch<ThemeProvider>();
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: _cardDecoration(theme),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 30,
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      child: Icon(
+                        Icons.shield_rounded,
+                        size: 30,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user?.name ?? 'إدارة نبض الحياة',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            user?.phone ?? '',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 6),
+                          _tag(
+                            theme,
+                            'حساب إدارة مركزية (معزول عن حسابات المتبرعين)',
+                            theme.colorScheme.primaryContainer,
+                            theme.colorScheme.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                decoration: _cardDecoration(theme),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: Icon(
+                        Icons.map_outlined,
+                        color: theme.colorScheme.primary,
+                      ),
+                      title: const Text('خريطة المستشفيات وبنوك الدم'),
+                      subtitle: const Text('مراقبة المواقع والاحتياجات الميدانية'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/map'),
+                    ),
+                    Divider(height: 1, color: theme.colorScheme.outline),
+                    ListTile(
+                      leading: Icon(
+                        Icons.notifications_none_rounded,
+                        color: theme.colorScheme.primary,
+                      ),
+                      title: const Text('الإشعارات والتنبيهات'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/notifications'),
+                    ),
+                    Divider(height: 1, color: theme.colorScheme.outline),
+                    SwitchListTile(
+                      secondary: Icon(
+                        themeProvider.isDarkMode
+                            ? Icons.dark_mode_rounded
+                            : Icons.light_mode_outlined,
+                        color: theme.colorScheme.primary,
+                      ),
+                      title: const Text('الوضع الليلي'),
+                      value: themeProvider.isDarkMode,
+                      onChanged: (v) => themeProvider.toggleTheme(v),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: () => _confirmAdminLogout(authProvider),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: theme.colorScheme.error,
+                  side: BorderSide(color: theme.colorScheme.error),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: const StadiumBorder(),
+                ),
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text(
+                  'تسجيل الخروج من حساب الإدارة',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -917,14 +1603,68 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'مرفق كارنيه النقابة وترخيص مزاولة المهنة',
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.success,
-              fontWeight: FontWeight.w600,
+          if (user.staffDocument.isNotEmpty) ...[
+            InkWell(
+              onTap: () => _showStaffDocumentPreview(user),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: theme.colorScheme.outline),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Image.memory(
+                        base64Decode(user.staffDocument),
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.broken_image_outlined,
+                          size: 30,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'مرفق صورة كارنيه النقابة / التكليف',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.success,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'اضغط لمعاينة وتكبير المستند قبل الاعتماد',
+                            style: theme.textTheme.labelSmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.zoom_in_rounded),
+                  ],
+                ),
+              ),
             ),
-          ),
+          ] else ...[
+            Text(
+              'رقم القيد المرجعي: ${user.staffLicense.isNotEmpty ? user.staffLicense : 'غير مرفق بصورة'}',
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.warning,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           Divider(height: 24, color: theme.colorScheme.outline),
           Wrap(
             spacing: 8,
@@ -1101,11 +1841,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _bottomNavigation(ThemeData theme) {
     final items = [
-      (Icons.home_outlined, 'الرئيسية', '/home'),
-      (Icons.search, 'البحث', '/search'),
-      (Icons.map_outlined, 'الخريطة', '/map'),
-      (Icons.assignment_outlined, 'الطلبات', '/requests'),
-      (Icons.person_outline, 'حسابي', '/profile'),
+      (Icons.dashboard_outlined, Icons.dashboard_rounded, 'لوحة التحكم', 0),
+      (
+        Icons.admin_panel_settings_outlined,
+        Icons.admin_panel_settings_rounded,
+        'المشرفين',
+        1,
+      ),
+      (Icons.map_outlined, Icons.map_rounded, 'الخريطة', -1),
+      (Icons.shield_outlined, Icons.shield_rounded, 'حساب الإدارة', 2),
     ];
 
     return Container(
@@ -1117,22 +1861,36 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: items.map((item) {
+          final isSelected = item.$4 == _selectedTab;
+          final color = isSelected
+              ? theme.colorScheme.primary
+              : theme.textTheme.bodyMedium?.color;
           return InkWell(
-            onTap: () => context.go(item.$3),
+            onTap: () {
+              if (item.$4 == -1) {
+                context.push('/map');
+              } else {
+                setState(() => _selectedTab = item.$4);
+              }
+            },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    item.$1,
+                    isSelected ? item.$2 : item.$1,
                     size: 22,
-                    color: theme.textTheme.bodyMedium?.color,
+                    color: color,
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    item.$2,
-                    style: theme.textTheme.labelSmall,
+                    item.$3,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: color,
+                      fontWeight:
+                          isSelected ? FontWeight.w800 : FontWeight.w500,
+                    ),
                   ),
                 ],
               ),

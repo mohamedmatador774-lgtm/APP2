@@ -68,6 +68,11 @@ class LocalAuthRepository implements AuthRepository {
     required int age,
     required double weightKg,
     DateTime? lastDonationDate,
+    bool isStaffRequest = false,
+    String staffTitle = '',
+    String staffLicense = '',
+    String staffHospital = '',
+    String staffDocument = '',
   }) async {
     final trimmedPhone = phone.trim();
     final existing = await _users.getUserByPhone(trimmedPhone);
@@ -102,7 +107,14 @@ class LocalAuthRepository implements AuthRepository {
       lastDonationDate: lastDonationDate,
       isAvailable: true,
       isVerified: false,
-      staffApprovalStatus: 'none',
+      staffApprovalStatus: isStaffRequest ? 'pending' : 'none',
+      staffTitle: isStaffRequest ? staffTitle.trim() : '',
+      staffLicense: isStaffRequest ? staffLicense.trim() : '',
+      staffHospital: isStaffRequest ? staffHospital.trim() : '',
+      staffNotes: isStaffRequest
+          ? 'طلب اعتماد كادر طبي مرفق بصورة كارنيه النقابة/التكليف'
+          : '',
+      staffDocument: isStaffRequest ? staffDocument : '',
       createdAt: now,
     );
 

@@ -1180,6 +1180,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
   }) {
     final lat = hospital?.latitude ?? 24.08647;
     final lng = hospital?.longitude ?? 32.90747;
+    final isAdmin = context.watch<AuthProvider?>()?.isAdmin ?? false;
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -1203,65 +1204,67 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                height: 50,
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isResponding
-                      ? null
-                      : () => _onRespondToRequest(request),
-                  child: _isResponding
-                      ? SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: theme.colorScheme.onPrimary,
-                          ),
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.onPrimary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              alreadyResponded
-                                  ? Icons.qr_code_2_rounded
-                                  : Icons.bloodtype_rounded,
-                              size: 20,
+              if (!isAdmin) ...[
+                SizedBox(
+                  height: 50,
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _isResponding
+                        ? null
+                        : () => _onRespondToRequest(request),
+                    child: _isResponding
+                        ? SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
                               color: theme.colorScheme.onPrimary,
                             ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                alreadyResponded
-                                    ? 'عرض تصريح التبرع (QR)'
-                                    : 'أنا جاهز للتبرع الآن (قبول النداء)',
-                                style: theme.textTheme.labelLarge?.copyWith(
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
                                   color: theme.colorScheme.onPrimary,
-                                  fontWeight: FontWeight.w700,
+                                  shape: BoxShape.circle,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 18,
-                              color: theme.colorScheme.onPrimary,
-                            ),
-                          ],
-                        ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                alreadyResponded
+                                    ? Icons.qr_code_2_rounded
+                                    : Icons.bloodtype_rounded,
+                                size: 20,
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  alreadyResponded
+                                      ? 'عرض تصريح التبرع (QR)'
+                                      : 'أنا جاهز للتبرع الآن (قبول النداء)',
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: theme.colorScheme.onPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                            ],
+                          ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 10),
+              ],
               Row(
                 children: [
                   Expanded(

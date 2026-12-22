@@ -103,6 +103,11 @@ class AuthProvider extends ChangeNotifier {
     required int age,
     required double weightKg,
     DateTime? lastDonationDate,
+    bool isStaffRequest = false,
+    String staffTitle = '',
+    String staffLicense = '',
+    String staffHospital = '',
+    String staffDocument = '',
   }) async {
     _isSubmitting = true;
     _errorMessage = null;
@@ -119,6 +124,11 @@ class AuthProvider extends ChangeNotifier {
         age: age,
         weightKg: weightKg,
         lastDonationDate: lastDonationDate,
+        isStaffRequest: isStaffRequest,
+        staffTitle: staffTitle,
+        staffLicense: staffLicense,
+        staffHospital: staffHospital,
+        staffDocument: staffDocument,
       );
       _status = ViewStatus.data;
       _isSubmitting = false;

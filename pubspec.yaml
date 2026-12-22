@@ -28,6 +28,7 @@ dependencies:
   share_plus: ^10.1.4
   pdf: ^3.11.3
   http: ^1.2.2
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
