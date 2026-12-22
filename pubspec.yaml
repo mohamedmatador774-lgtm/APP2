@@ -29,6 +29,7 @@ dependencies:
   pdf: ^3.11.3
   http: ^1.2.2
   image_picker: ^1.1.2
+  mobile_scanner: ^6.0.2
 
 dev_dependencies:
   flutter_test:

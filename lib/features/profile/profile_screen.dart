@@ -293,7 +293,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     final userDonations =
-        donationsProvider?.donationsForDonor(currentUser.id) ?? const [];
+        donationsProvider?.completedDonationsForDonor(currentUser.id) ??
+            const [];
+    final pendingReservations =
+        donationsProvider?.activeReservationsForDonor(currentUser.id) ??
+            const [];
     final totalDonationsCount = userDonations.length;
     final livesSavedCount = totalDonationsCount * 3;
     final visibleDonations = _showAllDonations
@@ -519,6 +523,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             if (currentUser.hasStaffApplication) ...[
               _buildStaffVerificationStatusCard(theme, isDark, currentUser),
+              const SizedBox(height: 16),
+            ],
+
+            if (pendingReservations.isNotEmpty) ...[
+              _buildPendingQrReservationsCard(
+                context,
+                theme,
+                isDark,
+                pendingReservations,
+              ),
               const SizedBox(height: 16),
             ],
 
@@ -1027,6 +1041,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ],
+          if (user.isVerifiedStaff) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => context.push('/verify-donation'),
+                icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                label: const Text('مسح كود متبرع (QR) — استقبال المستشفى'),
+              ),
+            ),
+          ],
           if (user.isRejectedStaff) ...[
             const SizedBox(height: 10),
             SizedBox(
@@ -1039,6 +1064,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildPendingQrReservationsCard(
+    BuildContext context,
+    ThemeData theme,
+    bool isDark,
+    List<DonationModel> pendingReservations,
+  ) {
+    final latest = pendingReservations.first;
+    return InkWell(
+      onTap: () => context.push('/qr/${latest.id}'),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer.withAlpha(110),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: theme.colorScheme.primary.withAlpha(120),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.qr_code_2_rounded,
+                color: theme.colorScheme.primary,
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'تصريح تبرع نشط بانتظار المسح (${latest.verificationCode})',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'أبرز الكود في ${latest.hospitalName.isNotEmpty ? latest.hospitalName : 'المستشفى'} لاعتماد التبرع الفعلي.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded),
+          ],
+        ),
       ),
     );
   }

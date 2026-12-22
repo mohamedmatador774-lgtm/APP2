@@ -745,6 +745,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
           ),
           IconButton(
+            tooltip: 'مسح كود تبرع (QR)',
+            onPressed: () => context.push('/verify-donation'),
+            icon: Icon(
+              Icons.qr_code_scanner_rounded,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          IconButton(
             onPressed: () => context.push('/notifications'),
             icon: Stack(
               clipBehavior: Clip.none,
@@ -1723,6 +1731,25 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget _quickActions(ThemeData theme, AdminProvider admin) {
     return Column(
       children: [
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => context.push('/verify-donation'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.success,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              shape: const StadiumBorder(),
+            ),
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            label: const Text(
+              'مسح وتأكيد كود تبرع متبرع (QR)',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(

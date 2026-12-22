@@ -135,7 +135,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
         type: 'thanks',
         title: 'متبرع في طريقه لإنقاذ الحالة (${request.bloodType})!',
         body:
-            'وافق المتبرع ${donor.abbreviatedName} على الاستجابة لطلبك في ${request.hospitalName}. كود التحقق: ${donation.verificationCode}',
+            'أصدر المتبرع ${donor.abbreviatedName} تصريح توجه إلى ${request.hospitalName}. سيتم احتساب الكيس فور مسح كود الـ QR: ${donation.verificationCode}',
         relatedRequestId: request.id,
         hospitalName: request.hospitalName,
       );
@@ -162,10 +162,14 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     final status = requestsProvider?.status ?? ViewStatus.data;
 
     final currentDonorId = authProvider?.currentUser?.id;
-    final alreadyResponded = currentDonorId != null &&
-        request != null &&
-        (donationsProvider?.hasDonorResponded(currentDonorId, request.id) ??
-            false);
+    final existingDonation = (currentDonorId != null && request != null)
+        ? donationsProvider?.findDonationForRequest(currentDonorId, request.id)
+        : null;
+    final alreadyResponded = existingDonation != null;
+    final alreadyCompleted = existingDonation?.countsTowardRequest ?? false;
+    final pendingReservations = request != null
+        ? (donationsProvider?.pendingReservationsForRequest(request.id) ?? 0)
+        : 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -227,6 +231,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                                         request.id,
                                       ) ??
                                       request.unitsCollected,
+                                  pendingReservationsCount: pendingReservations,
                                 ),
                                 const SizedBox(height: 14),
                                 _buildMapLocationCard(
@@ -251,6 +256,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                           request,
                           hospital: hospital,
                           alreadyResponded: alreadyResponded,
+                          alreadyCompleted: alreadyCompleted,
                         ),
                       ],
                     ),
@@ -412,8 +418,9 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     ThemeData theme,
     bool isDark,
     BloodRequestModel request,
-    int collectedCount,
-  ) {
+    int collectedCount, {
+    int pendingReservationsCount = 0,
+  }) {
     final safeNeeded = request.unitsNeeded > 0 ? request.unitsNeeded : 1;
     final safeCollected = collectedCount.clamp(0, safeNeeded);
     final percentage = ((safeCollected / safeNeeded) * 100).round();
@@ -630,6 +637,40 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
+                    if (pendingReservationsCount > 0) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer
+                              .withAlpha(110),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.directions_walk_rounded,
+                              size: 15,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'متبرعون في طريقهم للمستشفى: $pendingReservationsCount (بانتظار مسح الـ QR)',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     Divider(
                       height: 28,
                       color: theme.colorScheme.outline.withAlpha(140),
@@ -1177,6 +1218,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     BloodRequestModel request, {
     required HospitalModel? hospital,
     required bool alreadyResponded,
+    bool alreadyCompleted = false,
   }) {
     final lat = hospital?.latitude ?? 24.08647;
     final lng = hospital?.longitude ?? 32.90747;
@@ -1243,9 +1285,11 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  alreadyResponded
-                                      ? 'عرض تصريح التبرع (QR)'
-                                      : 'أنا جاهز للتبرع الآن (قبول النداء)',
+                                  alreadyCompleted
+                                      ? 'تم تأكيد تبرعك الفعلي لهذا البلاغ ✓'
+                                      : (alreadyResponded
+                                          ? 'عرض تصريح التبرع (QR) — بانتظار المسح'
+                                          : 'أنا جاهز للتبرع الآن (قبول النداء)'),
                                   style: theme.textTheme.labelLarge?.copyWith(
                                     color: theme.colorScheme.onPrimary,
                                     fontWeight: FontWeight.w700,
