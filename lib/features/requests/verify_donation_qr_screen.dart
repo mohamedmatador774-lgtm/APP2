@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
@@ -21,6 +24,8 @@ class VerifyDonationQrScreen extends StatefulWidget {
 
 class _VerifyDonationQrScreenState extends State<VerifyDonationQrScreen> {
   final MobileScannerController _scannerController = MobileScannerController(
+    autoStart: false,
+    formats: const [BarcodeFormat.qrCode],
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   final TextEditingController _codeController = TextEditingController();
@@ -28,7 +33,96 @@ class _VerifyDonationQrScreenState extends State<VerifyDonationQrScreen> {
   bool _torchOn = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(_startScannerSafely());
+      }
+    });
+  }
+
+  Future<void> _startScannerSafely() async {
+    try {
+      await _scannerController.stop();
+    } catch (_) {
+      // Ignore if not previously started.
+    }
+    if (!mounted) return;
+    try {
+      await _scannerController.start();
+    } catch (_) {
+      // MobileScanner value notifier & errorBuilder handle displaying the error.
+    }
+  }
+
+  Future<void> _scanFromGalleryImage() async {
+    if (_isProcessing) return;
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(source: ImageSource.gallery);
+      if (picked == null || !mounted) return;
+      final capture = await _scannerController.analyzeImage(
+        picked.path,
+        formats: const [BarcodeFormat.qrCode],
+      );
+      if (!mounted) return;
+      final codes = capture?.barcodes ?? const <Barcode>[];
+      String? found;
+      for (final b in codes) {
+        final raw = b.rawValue;
+        if (raw != null && raw.trim().isNotEmpty) {
+          found = raw.trim();
+          break;
+        }
+      }
+      if (found == null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.error,
+              content: Text('لم يتم العثور على رمز QR واضح في الصورة المختارة'),
+            ),
+          );
+        return;
+      }
+      await _verifyCode(found);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
+            content: Text('تعذر قراءة رمز QR من الصورة'),
+          ),
+        );
+    }
+  }
+
+  String _describeScannerError(MobileScannerException error) {
+    switch (error.errorCode) {
+      case MobileScannerErrorCode.permissionDenied:
+        return 'يرجى منح التطبيق صلاحية استخدام الكاميرا من الإعدادات أو السماح عند الطلب';
+      case MobileScannerErrorCode.unsupported:
+        return 'ميزة مسح الكاميرا المباشر غير مدعومة على هذا الجهاز';
+      case MobileScannerErrorCode.controllerAlreadyInitialized:
+        return 'الكاميرا قيد التشغيل بالفعل، اضغط إعادة تشغيل الكاميرا';
+      default:
+        final details = error.errorDetails?.message;
+        if (details != null && details.isNotEmpty) {
+          return 'تعذر تشغيل الكاميرا: $details';
+        }
+        return 'تعذر فتح الكاميرا المباشرة على هذا الجهاز';
+    }
+  }
+
+  @override
   void dispose() {
+    unawaited(_scannerController.stop().catchError((_) {}));
     _scannerController.dispose();
     _codeController.dispose();
     super.dispose();
@@ -160,6 +254,9 @@ class _VerifyDonationQrScreenState extends State<VerifyDonationQrScreen> {
           ),
           actions: [
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(100, 42),
+              ),
               onPressed: () => Navigator.pop(dialogContext),
               child: const Text('تم'),
             ),
@@ -251,6 +348,80 @@ class _VerifyDonationQrScreenState extends State<VerifyDonationQrScreen> {
                   children: [
                     MobileScanner(
                       controller: _scannerController,
+                      errorBuilder: (context, error, child) {
+                        return Container(
+                          color: const Color(0xFF141414),
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.videocam_off_rounded,
+                                color: Colors.white70,
+                                size: 36,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                _describeScannerError(error),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  height: 1.4,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                alignment: WrapAlignment.center,
+                                children: [
+                                  ElevatedButton.icon(
+                                    onPressed: _startScannerSafely,
+                                    style: ElevatedButton.styleFrom(
+                                      minimumSize: const Size(120, 40),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.refresh_rounded,
+                                      size: 18,
+                                    ),
+                                    label: const Text(
+                                      'إعادة تشغيل الكاميرا',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: _scanFromGalleryImage,
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(120, 40),
+                                      foregroundColor: Colors.white,
+                                      side: const BorderSide(
+                                        color: Colors.white54,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.photo_library_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text(
+                                      'مسح صورة من المعرض',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                       onDetect: (capture) {
                         if (_isProcessing) return;
                         for (final barcode in capture.barcodes) {
@@ -288,6 +459,12 @@ class _VerifyDonationQrScreenState extends State<VerifyDonationQrScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _isProcessing ? null : _scanFromGalleryImage,
+              icon: const Icon(Icons.qr_code_2_rounded, size: 20),
+              label: const Text('مسح رمز QR من صورة محفوظة بالمعرض'),
+            ),
             const SizedBox(height: 18),
             Text(
               'أو أدخل كود التحقق يدوياً',
@@ -309,14 +486,15 @@ class _VerifyDonationQrScreenState extends State<VerifyDonationQrScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                SizedBox(
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: _isProcessing
-                        ? null
-                        : () => _verifyCode(_codeController.text),
-                    child: const Text('اعتماد'),
+                ElevatedButton(
+                  onPressed: _isProcessing
+                      ? null
+                      : () => _verifyCode(_codeController.text),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(88, 50),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
                   ),
+                  child: const Text('اعتماد'),
                 ),
               ],
             ),
@@ -402,6 +580,13 @@ class _VerifyDonationQrScreenState extends State<VerifyDonationQrScreen> {
                         onPressed: _isProcessing
                             ? null
                             : () => _verifyCode(d.verificationCode),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(96, 40),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                        ),
                         child: const Text('تأكيد التبرع'),
                       ),
                     ],

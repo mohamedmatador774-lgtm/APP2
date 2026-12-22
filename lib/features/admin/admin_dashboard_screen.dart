@@ -117,6 +117,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 child: const Text('إلغاء'),
               ),
               ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(110, 42),
+                ),
                 onPressed: () => Navigator.pop(dialogContext, true),
                 child: const Text('تأكيد الرفض'),
               ),
@@ -296,6 +299,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   child: const Text('إلغاء'),
                 ),
                 ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(120, 42),
+                  ),
                   onPressed: saving
                       ? null
                       : () async {
@@ -355,6 +361,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: const Text('إلغاء'),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(110, 42),
+            ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('ترقية لأدمن'),
           ),
@@ -391,6 +400,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: const Text('إلغاء'),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(110, 42),
+            ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('تأكيد السحب'),
           ),
@@ -422,6 +434,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: const Text('إلغاء'),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(96, 42),
+            ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('خروج'),
           ),
