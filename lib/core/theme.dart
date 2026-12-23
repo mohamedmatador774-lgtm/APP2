@@ -44,6 +44,12 @@ class AppTheme {
           color: AppColors.textPrimary,
           height: 1.4,
         ),
+        headlineSmall: baseTextTheme.headlineSmall?.copyWith(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textPrimary,
+          height: 1.4,
+        ),
         titleLarge: baseTextTheme.titleLarge?.copyWith(
           fontSize: 18,
           fontWeight: FontWeight.w700,
@@ -53,6 +59,12 @@ class AppTheme {
         titleMedium: baseTextTheme.titleMedium?.copyWith(
           fontSize: 16,
           fontWeight: FontWeight.w600,
+          color: AppColors.textPrimary,
+          height: 1.4,
+        ),
+        titleSmall: baseTextTheme.titleSmall?.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
           height: 1.4,
         ),
@@ -67,6 +79,12 @@ class AppTheme {
           fontWeight: FontWeight.w400,
           color: AppColors.textSecondary,
           height: 1.5,
+        ),
+        bodySmall: baseTextTheme.bodySmall?.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+          color: AppColors.textSecondary,
+          height: 1.45,
         ),
         labelLarge: baseTextTheme.labelLarge?.copyWith(
           fontSize: 14,
@@ -181,7 +199,9 @@ class AppTheme {
   }
 
   static ThemeData get darkTheme {
-    final baseTextTheme = GoogleFonts.cairoTextTheme();
+    final baseTextTheme = GoogleFonts.cairoTextTheme(
+      ThemeData.dark().textTheme,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -221,6 +241,12 @@ class AppTheme {
           color: AppColors.darkTextPrimary,
           height: 1.4,
         ),
+        headlineSmall: baseTextTheme.headlineSmall?.copyWith(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: AppColors.darkTextPrimary,
+          height: 1.4,
+        ),
         titleLarge: baseTextTheme.titleLarge?.copyWith(
           fontSize: 18,
           fontWeight: FontWeight.w700,
@@ -230,6 +256,12 @@ class AppTheme {
         titleMedium: baseTextTheme.titleMedium?.copyWith(
           fontSize: 16,
           fontWeight: FontWeight.w600,
+          color: AppColors.darkTextPrimary,
+          height: 1.4,
+        ),
+        titleSmall: baseTextTheme.titleSmall?.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
           color: AppColors.darkTextPrimary,
           height: 1.4,
         ),
@@ -244,6 +276,12 @@ class AppTheme {
           fontWeight: FontWeight.w400,
           color: AppColors.darkTextSecondary,
           height: 1.5,
+        ),
+        bodySmall: baseTextTheme.bodySmall?.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+          color: AppColors.darkTextSecondary,
+          height: 1.45,
         ),
         labelLarge: baseTextTheme.labelLarge?.copyWith(
           fontSize: 14,

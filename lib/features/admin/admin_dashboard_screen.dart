@@ -866,17 +866,25 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
+  String _normalizeArabic(String input) {
+    return input
+        .trim()
+        .replaceAll(RegExp(r'[أإآ]'), 'ا')
+        .replaceAll('ة', 'ه')
+        .replaceAll('ى', 'ي');
+  }
+
   Widget _buildAdminsManagementTab(
     ThemeData theme,
     AdminProvider admin,
     UserModel? currentAdmin,
   ) {
-    final query = _userSearchController.text.trim();
+    final query = _normalizeArabic(_userSearchController.text);
     final filteredCandidates = admin.nonAdminUsers.where((u) {
       if (query.isEmpty) return true;
-      return u.name.contains(query) ||
+      return _normalizeArabic(u.name).contains(query) ||
           u.phone.contains(query) ||
-          u.staffHospital.contains(query);
+          _normalizeArabic(u.staffHospital).contains(query);
     }).toList();
 
     return SingleChildScrollView(
@@ -1052,6 +1060,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         OutlinedButton.icon(
                           onPressed: () =>
                               _confirmPromoteUser(admin, candidate),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(84, 38),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                          ),
                           icon: const Icon(
                             Icons.admin_panel_settings_outlined,
                             size: 16,

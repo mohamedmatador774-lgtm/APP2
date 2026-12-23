@@ -124,6 +124,37 @@ class LocalAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<UserModel?> findUserByPhone(String phone) async {
+    return _users.getUserByPhone(phone.trim());
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String phone,
+    required String newPassword,
+  }) async {
+    final trimmedPhone = phone.trim();
+    final user = await _users.getUserByPhone(trimmedPhone);
+    if (user == null) {
+      throw const AuthException('رقم الهاتف غير مسجل في النظام');
+    }
+    if (newPassword.length < 6) {
+      throw const AuthException(
+        'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
+      );
+    }
+
+    final salt = PasswordHasher.generateSalt();
+    final hash = PasswordHasher.hash(newPassword, salt);
+    await _users.updateUser(
+      user.copyWith(
+        passwordSalt: salt,
+        passwordHash: hash,
+      ),
+    );
+  }
+
+  @override
   Future<void> logout() async {
     await _settings.setCurrentUserId(null);
   }

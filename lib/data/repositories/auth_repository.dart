@@ -26,5 +26,12 @@ abstract class AuthRepository {
     String staffDocument = '',
   });
 
+  Future<UserModel?> findUserByPhone(String phone);
+
+  Future<void> resetPassword({
+    required String phone,
+    required String newPassword,
+  });
+
   Future<void> logout();
 }

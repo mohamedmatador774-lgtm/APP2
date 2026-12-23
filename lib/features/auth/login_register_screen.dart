@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -1197,6 +1198,333 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
   // Login
   // ===================================================================
 
+  Future<void> _openForgotPasswordSheet() async {
+    final authProvider = context.read<AuthProvider?>();
+    if (authProvider == null) return;
+
+    final phoneCtrl = TextEditingController(
+      text: _loginPhoneController.text.trim(),
+    );
+    final otpCtrl = TextEditingController();
+    final newPassCtrl = TextEditingController();
+    final confirmPassCtrl = TextEditingController();
+    final phoneFormKey = GlobalKey<FormState>();
+    final resetFormKey = GlobalKey<FormState>();
+
+    int step = 0; // 0: phone lookup, 1: OTP + new password
+    bool loading = false;
+    bool hideNewPass = true;
+    String generatedOtp = '';
+    String accountName = '';
+    String? modalError;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final isDark = theme.brightness == Brightness.dark;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkSurface : AppColors.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 42,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.outline,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.lock_reset_rounded,
+                              color: theme.colorScheme.primary,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'استعادة كلمة المرور',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  step == 0
+                                      ? 'أدخل رقم الهاتف المسجل لإرسال رمز التحقق'
+                                      : 'أدخل رمز التحقق وكلمة المرور الجديدة',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(sheetContext),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      if (modalError != null) ...[
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.error.withAlpha(24),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: theme.colorScheme.error.withAlpha(110),
+                            ),
+                          ),
+                          child: Text(
+                            modalError!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (step == 0)
+                        Form(
+                          key: phoneFormKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppTextField(
+                                label: 'رقم الهاتف المحمول *',
+                                hint: '01012345678',
+                                controller: phoneCtrl,
+                                keyboardType: TextInputType.phone,
+                                prefixIcon: _egyptPrefix(),
+                                validator: _validatePhone,
+                              ),
+                              const SizedBox(height: 16),
+                              PrimaryButton(
+                                text: 'إرسال رمز التحقق (OTP)',
+                                icon: Icons.sms_outlined,
+                                isLoading: loading,
+                                onPressed: () async {
+                                  if (!phoneFormKey.currentState!.validate()) {
+                                    return;
+                                  }
+                                  setModalState(() {
+                                    loading = true;
+                                    modalError = null;
+                                  });
+                                  final found =
+                                      await authProvider.findAccountByPhone(
+                                    phoneCtrl.text.trim(),
+                                  );
+                                  if (!ctx.mounted) return;
+                                  if (found == null) {
+                                    setModalState(() {
+                                      loading = false;
+                                      modalError = authProvider.errorMessage ??
+                                          'رقم الهاتف غير مسجل في النظام';
+                                    });
+                                    return;
+                                  }
+                                  final code = (100000 + Random().nextInt(900000))
+                                      .toString();
+                                  setModalState(() {
+                                    loading = false;
+                                    generatedOtp = code;
+                                    accountName = found.name;
+                                    step = 1;
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Form(
+                          key: resetFormKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.successContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColors.success.withAlpha(110),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.mark_chat_read_outlined,
+                                      color: AppColors.success,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'حساب: $accountName',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color:
+                                                  AppColors.onSuccessContainer,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'رسالة تحقق (SMS) إلى ${phoneCtrl.text.trim()} — الكود: $generatedOtp',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppColors.success,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              AppTextField(
+                                label: 'رمز التحقق (6 أرقام) *',
+                                hint: generatedOtp,
+                                controller: otpCtrl,
+                                keyboardType: TextInputType.number,
+                                prefixIcon:
+                                    const Icon(Icons.pin_outlined),
+                                validator: (v) {
+                                  if (v == null || v.trim() != generatedOtp) {
+                                    return 'رمز التحقق غير مطابق للكود المرسل';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                              AppTextField(
+                                label: 'كلمة المرور الجديدة *',
+                                hint: '6 أحرف على الأقل',
+                                controller: newPassCtrl,
+                                obscureText: hideNewPass,
+                                prefixIcon:
+                                    const Icon(Icons.lock_outline_rounded),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    hideNewPass
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                  ),
+                                  onPressed: () => setModalState(
+                                    () => hideNewPass = !hideNewPass,
+                                  ),
+                                ),
+                                validator: _validatePassword,
+                              ),
+                              const SizedBox(height: 12),
+                              AppTextField(
+                                label: 'تأكيد كلمة المرور الجديدة *',
+                                hint: 'أعد كتابة كلمة المرور',
+                                controller: confirmPassCtrl,
+                                obscureText: hideNewPass,
+                                prefixIcon:
+                                    const Icon(Icons.lock_reset_rounded),
+                                validator: (v) {
+                                  if (v != newPassCtrl.text) {
+                                    return 'كلمتا المرور غير متطابقتين';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                              PrimaryButton(
+                                text: 'حفظ كلمة المرور الجديدة',
+                                icon: Icons.check_circle_outline_rounded,
+                                isLoading: loading,
+                                onPressed: () async {
+                                  if (!resetFormKey.currentState!.validate()) {
+                                    return;
+                                  }
+                                  setModalState(() {
+                                    loading = true;
+                                    modalError = null;
+                                  });
+                                  final ok = await authProvider.resetPassword(
+                                    phone: phoneCtrl.text.trim(),
+                                    newPassword: newPassCtrl.text,
+                                  );
+                                  if (!sheetContext.mounted) return;
+                                  if (!ok) {
+                                    setModalState(() {
+                                      loading = false;
+                                      modalError = authProvider.errorMessage ??
+                                          'تعذر تغيير كلمة المرور';
+                                    });
+                                    return;
+                                  }
+                                  Navigator.pop(sheetContext);
+                                  if (!mounted) return;
+                                  _loginPhoneController.text =
+                                      phoneCtrl.text.trim();
+                                  _loginPasswordController.clear();
+                                  _showMessage(
+                                    'تم تغيير كلمة المرور بنجاح! يمكنك تسجيل الدخول الآن.',
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    phoneCtrl.dispose();
+    otpCtrl.dispose();
+    newPassCtrl.dispose();
+    confirmPassCtrl.dispose();
+  }
+
   Widget _buildLoginForm(ThemeData theme, bool isSubmitting) {
     return Form(
       key: _loginFormKey,
@@ -1236,11 +1564,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton(
-              onPressed: () {
-                _showMessage(
-                  'لإعادة تعيين كلمة المرور تواصل مع إدارة بنك الدم الإقليمي بأسوان.',
-                );
-              },
+              onPressed: isSubmitting ? null : _openForgotPasswordSheet,
               child: const Text('نسيت كلمة المرور؟'),
             ),
           ),

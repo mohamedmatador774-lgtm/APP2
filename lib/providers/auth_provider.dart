@@ -145,6 +145,39 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
+  Future<UserModel?> findAccountByPhone(String phone) async {
+    _errorMessage = null;
+    try {
+      final user = await _authRepository.findUserByPhone(phone);
+      if (user == null) {
+        _errorMessage = 'رقم الهاتف غير مسجل في منظومة نبض الحياة';
+      }
+      return user;
+    } catch (_) {
+      _errorMessage = 'تعذر التحقق من رقم الهاتف حالياً، حاول مرة أخرى';
+      return null;
+    }
+  }
+
+  Future<bool> resetPassword({
+    required String phone,
+    required String newPassword,
+  }) async {
+    _errorMessage = null;
+    try {
+      await _authRepository.resetPassword(
+        phone: phone,
+        newPassword: newPassword,
+      );
+      return true;
+    } on AuthException catch (e) {
+      _errorMessage = e.message;
+    } catch (_) {
+      _errorMessage = 'تعذر تحديث كلمة المرور، حاول مرة أخرى';
+    }
+    return false;
+  }
+
   Future<void> logout() async {
     try {
       await _authRepository.logout();
