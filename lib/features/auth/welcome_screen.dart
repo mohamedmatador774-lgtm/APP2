@@ -22,23 +22,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   final List<Map<String, String>> _slides = [
     {
       'image': 'assets/images/welcome_banner.jpg',
-      'title': 'أنقذ حياة بضغطة زر',
+      'title': 'تبرعك أمان وحياة لغيرك',
       'body':
-      'كل قطرة دم تعني حياة جديدة وأملاً لمريض في مستشفيات أسوان الجامعية ومستشفى كوم أمبو وإدفو.',
+          'تبرع آمن ومريح تحت إشراف طبي كامل داخل مستشفيات أسوان الجامعية والتخصصي ومراكز الدم المعتمدة.',
       'icon': 'favorite',
     },
     {
       'image': 'assets/images/welcome_2.jpg',
-      'title': 'متبرعون بالقرب منك',
+      'title': 'خريطة أسوان التفاعلية اللحظية',
       'body':
-      'خريطة تفاعلية ذكية وشبكة متطوعين جاهزون للاستجابة السريعة لحالات الطوارئ الحرجة في دقائق معدودة.',
+          'تابع أقرب مستشفى وبنك دم على خريطة أسوان ودراو وكوم أمبو، واعرف الفصائل المطلوبة والاتجاهات فوراً.',
       'icon': 'radar',
     },
     {
       'image': 'assets/images/welcome_3.jpg',
-      'title': 'بيانات آمنة وموثوقة',
+      'title': 'توثيق طبي واعتماد بالـ QR',
       'body':
-      'ربط مباشر وسري يخضع للإشراف التام من بنوك الدم الإقليمية والمعايير الطبية المعتمدة بأسوان.',
+          'اعتماد فوري للكوادر الطبية ومراجعة مخزون الفصائل وتأكيد التبرع الفعلي داخل المستشفى عبر رمز الـ QR.',
       'icon': 'verified_user',
     },
   ];
@@ -145,23 +145,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Container(
-                              width: 48,
-                              height: 48,
+                              width: 52,
+                              height: 52,
+                              padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                borderRadius: BorderRadius.circular(12),
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppColors.primary.withAlpha(45),
+                                ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.primary.withAlpha(50),
+                                    color: AppColors.primary.withAlpha(45),
                                     blurRadius: 10,
                                     offset: const Offset(0, 4),
                                   ),
                                 ],
                               ),
-                              child: const Icon(
-                                Icons.monitor_heart_rounded,
-                                color: AppColors.onPrimary,
-                                size: 28,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.asset(
+                                  'assets/images/logo_mark.jpg',
+                                  fit: BoxFit.contain,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -179,7 +185,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'LifeStream Aswan',
+                                  'نبض الحياة - أسوان',
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: secondaryText,
                                     fontSize: 12,
@@ -321,7 +327,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         const SizedBox(height: 24),
 
                         PrimaryButton(
-                          text: 'ابدأ الآن كمتبرع',
+                          text: 'ابدأ الآن وانضم للشبكة',
                           icon: Icons.bloodtype_rounded,
                           onPressed: () {
                             context.read<AuthProvider?>()?.markOnboardingSeen();

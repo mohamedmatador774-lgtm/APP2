@@ -92,21 +92,31 @@ class _SplashScreenState extends State<SplashScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 96,
-                  height: 96,
+                  width: 108,
+                  height: 108,
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: onPrimary,
-                    borderRadius: BorderRadius.circular(26),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(35),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
                   ),
-                  child: Icon(
-                    Icons.monitor_heart_rounded,
-                    color: primary,
-                    size: 56,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.asset(
+                      'assets/images/logo_mark.jpg',
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  AppConstants.appName,
+                  AppConstants.appNameArabic,
                   style: theme.textTheme.headlineMedium?.copyWith(
                     color: onPrimary,
                     fontWeight: FontWeight.w800,
@@ -114,9 +124,10 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  AppConstants.appNameArabic,
+                  '${AppConstants.appName} • ${AppConstants.tagline}',
+                  textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: onPrimary.withAlpha(220),
+                    color: onPrimary.withAlpha(225),
                   ),
                 ),
                 const SizedBox(height: 36),

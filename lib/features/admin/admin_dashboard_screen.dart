@@ -730,14 +730,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Container(
             width: 44,
             height: 44,
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: theme.colorScheme.primary.withAlpha(55),
+              ),
             ),
-            child: Icon(
-              Icons.favorite,
-              color: theme.colorScheme.primary,
-              size: 26,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/images/logo_mark.jpg',
+                fit: BoxFit.contain,
+              ),
             ),
           ),
           const SizedBox(width: 10),
