@@ -91,32 +91,74 @@ class NotificationsProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> sendDirectDonationRequest({
-    required String targetDonorId,
-    required String bloodType,
-    required String requesterName,
+  Future<bool> sendCustomNotification({
+    required String userId,
+    required String type,
+    required String title,
+    required String body,
+    String? relatedRequestId,
+    String? hospitalName,
+    String? distanceText,
   }) async {
     try {
       final now = DateTime.now();
       final notification = NotificationModel(
-        id: 'notif_${now.microsecondsSinceEpoch}_$targetDonorId',
-        userId: targetDonorId,
-        type: 'criticalRequest',
-        title: 'طلب تبرع مباشر لفصيلة ($bloodType)',
-        body:
-            'تلقيت طلباً مباشراً للتبرع بالدم من $requesterName عبر شبكة نبض الحياة بأسوان.',
+        id: 'notif_${now.microsecondsSinceEpoch}_$userId',
+        userId: userId,
+        type: type,
+        title: title,
+        body: body,
         isRead: false,
+        relatedRequestId: relatedRequestId,
+        hospitalName: hospitalName,
+        distanceText: distanceText,
         createdAt: now,
       );
       await _repository.createNotification(notification);
-      if (_activeUserId == targetDonorId) {
+      if (_activeUserId == userId) {
         await reload();
       }
       return true;
     } catch (_) {
-      _errorMessage = 'تعذر إرسال طلب التبرع للمتبرع';
+      _errorMessage = 'تعذر إرسال الإشعار';
       notifyListeners();
       return false;
     }
+  }
+
+  Future<bool> sendDirectDonationRequest({
+    required String targetDonorId,
+    required String bloodType,
+    required String requesterName,
+    String? requesterPhone,
+    String? hospitalName,
+    String? distanceText,
+    String? relatedRequestId,
+    String? note,
+  }) async {
+    final locationPart =
+        hospitalName != null && hospitalName.isNotEmpty ? ' في $hospitalName' : '';
+    final phonePart =
+        requesterPhone != null && requesterPhone.isNotEmpty
+            ? '\nرقم التواصل: $requesterPhone'
+            : '';
+    final notePart =
+        note != null && note.trim().isNotEmpty ? '\nملاحظة: ${note.trim()}' : '';
+
+    final ok = await sendCustomNotification(
+      userId: targetDonorId,
+      type: 'criticalRequest',
+      title: 'طلب تبرع مباشر لفصيلة ($bloodType)',
+      body:
+          'تلقيت طلباً مباشراً للتبرع بالدم من $requesterName$locationPart.$phonePart$notePart',
+      relatedRequestId: relatedRequestId,
+      hospitalName: hospitalName,
+      distanceText: distanceText,
+    );
+    if (!ok) {
+      _errorMessage = 'تعذر إرسال طلب التبرع للمتبرع';
+      notifyListeners();
+    }
+    return ok;
   }
 }

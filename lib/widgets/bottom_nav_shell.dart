@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../core/constants.dart';
+import '../providers/auth_provider.dart';
+import '../providers/donations_provider.dart';
+import '../providers/donors_search_provider.dart';
+import '../providers/hospitals_provider.dart';
+import '../providers/notifications_provider.dart';
+import '../providers/requests_provider.dart';
 
 class BottomNavShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -10,11 +17,34 @@ class BottomNavShell extends StatelessWidget {
     required this.navigationShell,
   });
 
-  void _onTap(int index) {
+  void _onTap(BuildContext context, int index) {
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
     );
+
+    // Trigger lightweight background sync when switching main tabs.
+    switch (index) {
+      case 0:
+        context.read<RequestsProvider?>()?.reload();
+        context.read<DonationsProvider?>()?.reload();
+        context.read<DonorsSearchProvider?>()?.reload();
+        break;
+      case 2:
+        context.read<HospitalsProvider?>()?.reload();
+        context.read<RequestsProvider?>()?.reload();
+        break;
+      case 3:
+        context.read<RequestsProvider?>()?.reload();
+        break;
+      case 4:
+        final userId = context.read<AuthProvider?>()?.currentUser?.id;
+        if (userId != null) {
+          context.read<NotificationsProvider?>()?.loadForUser(userId);
+        }
+        context.read<DonationsProvider?>()?.reload();
+        break;
+    }
   }
 
   @override
@@ -43,7 +73,7 @@ class BottomNavShell extends StatelessWidget {
         ),
         child: BottomNavigationBar(
           currentIndex: navigationShell.currentIndex,
-          onTap: _onTap,
+          onTap: (index) => _onTap(context, index),
           backgroundColor: Colors.transparent,
           elevation: 0,
           selectedItemColor: AppColors.primary,

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class AppConstants {
   static const String appName = 'LifeStream';
   static const String appNameArabic = 'نبض الحياة - أسوان';
-  static const String tagline = 'قطرة دم = حياة جديدة أمل مريض في أسوان';
+  static const String tagline = 'كل قطرة دم تصنع أملاً جديداً في أسوان';
 
   static const List<String> bloodTypes = [
     'A+',

@@ -461,6 +461,8 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
       _UrgencyOption.scheduled => now.add(const Duration(days: 3)),
     };
 
+    final currentUser = authProvider.currentUser!;
+    final isVerifiedStaff = currentUser.isVerifiedStaff;
     final newRequest = BloodRequestModel(
       id: 'req_${now.microsecondsSinceEpoch}',
       hospitalId: hospital.id,
@@ -471,12 +473,14 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
       contactName: _contactNameController.text.trim(),
       contactPhone: _phoneController.text.trim(),
       notes: _notesController.text.trim(),
-      createdBy: authProvider.currentUser!.id,
-      status: 'pending',
+      createdBy: currentUser.id,
+      status: isVerifiedStaff ? 'active' : 'pending',
       createdAt: now,
       expiresAt: expiresAt,
       locationAddress: hospital.address,
-      doctorName: _contactNameController.text.trim(),
+      doctorName: isVerifiedStaff
+          ? '${currentUser.name} (${currentUser.staffTitle})'
+          : _contactNameController.text.trim(),
       patientRoom: 'قسم الطوارئ والاستقبال',
       distanceKm: hospital.distanceKm,
     );
@@ -501,10 +505,13 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
       return;
     }
 
-    _showConfirmationSheet(hospital.name);
+    _showConfirmationSheet(hospital.name, isAutoPublished: isVerifiedStaff);
   }
 
-  void _showConfirmationSheet(String hospitalName) {
+  void _showConfirmationSheet(
+    String hospitalName, {
+    bool isAutoPublished = false,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -555,7 +562,9 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'الطلب الآن بانتظار اعتماد إدارة بنك الدم قبل بثه للمتبرعين.',
+                  isAutoPublished
+                      ? 'تم نشر النداء بصفتك كادر طبي موثق وتوجيهه فوراً للمتبرعين.'
+                      : 'الطلب الآن بانتظار اعتماد إدارة بنك الدم قبل بثه للمتبرعين.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: isDark

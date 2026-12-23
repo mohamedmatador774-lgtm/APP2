@@ -55,7 +55,12 @@ class _LifeStreamAppState extends State<LifeStreamApp> {
       _hospitalsProvider = HospitalsProvider(deps.hospitalRepository)..reload();
       _requestsProvider =
           RequestsProvider(deps.bloodRequestRepository)..reload();
-      _donationsProvider = DonationsProvider(deps.donationRepository)..reload();
+      _donationsProvider = DonationsProvider(
+        deps.donationRepository,
+        requestRepository: deps.bloodRequestRepository,
+        notificationRepository: deps.notificationRepository,
+        userRepository: deps.userRepository,
+      )..reload();
       _notificationsProvider =
           NotificationsProvider(deps.notificationRepository);
       _donorsSearchProvider = DonorsSearchProvider(deps.userRepository)

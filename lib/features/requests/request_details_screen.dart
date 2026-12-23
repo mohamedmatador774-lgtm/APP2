@@ -11,6 +11,7 @@ import '../../models/hospital_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/donations_provider.dart';
 import '../../providers/hospitals_provider.dart';
+import '../../providers/notifications_provider.dart';
 import '../../providers/requests_provider.dart';
 import '../../services/external_actions_service.dart';
 import '../../widgets/error_view.dart';
@@ -91,6 +92,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     final authProvider = context.read<AuthProvider?>();
     final donationsProvider = context.read<DonationsProvider?>();
     final requestsProvider = context.read<RequestsProvider?>();
+    final notificationsProvider = context.read<NotificationsProvider?>();
 
     if (authProvider == null || !authProvider.isLoggedIn) {
       context.push('/login-register?tab=login');
@@ -126,6 +128,20 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
       return;
     }
 
+    if (request.createdBy.isNotEmpty && request.createdBy != donorId) {
+      final donor = authProvider.currentUser!;
+      await notificationsProvider?.sendCustomNotification(
+        userId: request.createdBy,
+        type: 'thanks',
+        title: 'متبرع في طريقه لإنقاذ الحالة (${request.bloodType})!',
+        body:
+            'أصدر المتبرع ${donor.abbreviatedName} تصريح توجه إلى ${request.hospitalName}. سيتم احتساب الكيس فور مسح كود الـ QR: ${donation.verificationCode}',
+        relatedRequestId: request.id,
+        hospitalName: request.hospitalName,
+      );
+    }
+
+    if (!mounted) return;
     context.push('/qr/${donation.id}');
   }
 
@@ -146,10 +162,14 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     final status = requestsProvider?.status ?? ViewStatus.data;
 
     final currentDonorId = authProvider?.currentUser?.id;
-    final alreadyResponded = currentDonorId != null &&
-        request != null &&
-        (donationsProvider?.hasDonorResponded(currentDonorId, request.id) ??
-            false);
+    final existingDonation = (currentDonorId != null && request != null)
+        ? donationsProvider?.findDonationForRequest(currentDonorId, request.id)
+        : null;
+    final alreadyResponded = existingDonation != null;
+    final alreadyCompleted = existingDonation?.countsTowardRequest ?? false;
+    final pendingReservations = request != null
+        ? (donationsProvider?.pendingReservationsForRequest(request.id) ?? 0)
+        : 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -211,6 +231,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                                         request.id,
                                       ) ??
                                       request.unitsCollected,
+                                  pendingReservationsCount: pendingReservations,
                                 ),
                                 const SizedBox(height: 14),
                                 _buildMapLocationCard(
@@ -235,6 +256,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                           request,
                           hospital: hospital,
                           alreadyResponded: alreadyResponded,
+                          alreadyCompleted: alreadyCompleted,
                         ),
                       ],
                     ),
@@ -396,8 +418,9 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     ThemeData theme,
     bool isDark,
     BloodRequestModel request,
-    int collectedCount,
-  ) {
+    int collectedCount, {
+    int pendingReservationsCount = 0,
+  }) {
     final safeNeeded = request.unitsNeeded > 0 ? request.unitsNeeded : 1;
     final safeCollected = collectedCount.clamp(0, safeNeeded);
     final percentage = ((safeCollected / safeNeeded) * 100).round();
@@ -614,6 +637,40 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
+                    if (pendingReservationsCount > 0) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer
+                              .withAlpha(110),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.directions_walk_rounded,
+                              size: 15,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'متبرعون في طريقهم للمستشفى: $pendingReservationsCount (بانتظار مسح الـ QR)',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     Divider(
                       height: 28,
                       color: theme.colorScheme.outline.withAlpha(140),
@@ -739,8 +796,8 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     BloodRequestModel request,
     HospitalModel? hospital,
   ) {
-    final lat = hospital?.latitude ?? 24.0889;
-    final lng = hospital?.longitude ?? 32.8997;
+    final lat = hospital?.latitude ?? 24.08647;
+    final lng = hospital?.longitude ?? 32.90747;
     final point = LatLng(lat, lng);
 
     return Card(
@@ -807,21 +864,42 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                           markers: [
                             Marker(
                               point: point,
-                              width: 44,
-                              height: 44,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary
-                                      .withAlpha(45),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.location_on_rounded,
-                                    color: theme.colorScheme.primary,
-                                    size: 32,
+                              width: 48,
+                              height: 64,
+                              alignment: Alignment.center,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary
+                                          .withAlpha(45),
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    bottom: 30,
+                                    child: Icon(
+                                      Icons.location_on_rounded,
+                                      color: theme.colorScheme.primary,
+                                      size: 34,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -1140,9 +1218,11 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     BloodRequestModel request, {
     required HospitalModel? hospital,
     required bool alreadyResponded,
+    bool alreadyCompleted = false,
   }) {
-    final lat = hospital?.latitude ?? 24.0889;
-    final lng = hospital?.longitude ?? 32.8997;
+    final lat = hospital?.latitude ?? 24.08647;
+    final lng = hospital?.longitude ?? 32.90747;
+    final isAdmin = context.watch<AuthProvider?>()?.isAdmin ?? false;
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -1166,65 +1246,69 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                height: 50,
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isResponding
-                      ? null
-                      : () => _onRespondToRequest(request),
-                  child: _isResponding
-                      ? SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: theme.colorScheme.onPrimary,
-                          ),
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.onPrimary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              alreadyResponded
-                                  ? Icons.qr_code_2_rounded
-                                  : Icons.bloodtype_rounded,
-                              size: 20,
+              if (!isAdmin) ...[
+                SizedBox(
+                  height: 50,
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _isResponding
+                        ? null
+                        : () => _onRespondToRequest(request),
+                    child: _isResponding
+                        ? SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
                               color: theme.colorScheme.onPrimary,
                             ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                alreadyResponded
-                                    ? 'عرض تصريح التبرع (QR)'
-                                    : 'أنا جاهز للتبرع الآن (قبول النداء)',
-                                style: theme.textTheme.labelLarge?.copyWith(
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
                                   color: theme.colorScheme.onPrimary,
-                                  fontWeight: FontWeight.w700,
+                                  shape: BoxShape.circle,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 18,
-                              color: theme.colorScheme.onPrimary,
-                            ),
-                          ],
-                        ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                alreadyResponded
+                                    ? Icons.qr_code_2_rounded
+                                    : Icons.bloodtype_rounded,
+                                size: 20,
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  alreadyCompleted
+                                      ? 'تم تأكيد تبرعك الفعلي لهذا البلاغ ✓'
+                                      : (alreadyResponded
+                                          ? 'عرض تصريح التبرع (QR) — بانتظار المسح'
+                                          : 'أنا جاهز للتبرع الآن (قبول النداء)'),
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: theme.colorScheme.onPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                            ],
+                          ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 10),
+              ],
               Row(
                 children: [
                   Expanded(

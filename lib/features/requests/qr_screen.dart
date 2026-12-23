@@ -417,7 +417,12 @@ class _QrScreenState extends State<QrScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildConfirmationHeroCard(theme, isDark, request),
+                        _buildConfirmationHeroCard(
+                          theme,
+                          isDark,
+                          request,
+                          donation,
+                        ),
                         const SizedBox(height: 14),
                         _buildQrPassCard(theme, isDark, request, code),
                         const SizedBox(height: 14),
@@ -455,24 +460,25 @@ class _QrScreenState extends State<QrScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Center(
-                          child: TextButton.icon(
-                            onPressed: _isCancelling
-                                ? null
-                                : () => _confirmCancel(donation),
-                            icon: Icon(
-                              Icons.cancel_outlined,
-                              size: 18,
-                              color: theme.textTheme.bodyMedium?.color,
-                            ),
-                            label: Text(
-                              _isCancelling
-                                  ? 'جاري إلغاء الاستجابة...'
-                                  : 'إلغاء الاستجابة (في حال تعذر الحضور)',
-                              style: theme.textTheme.labelMedium,
+                        if (!donation.isCompleted)
+                          Center(
+                            child: TextButton.icon(
+                              onPressed: _isCancelling
+                                  ? null
+                                  : () => _confirmCancel(donation),
+                              icon: Icon(
+                                Icons.cancel_outlined,
+                                size: 18,
+                                color: theme.textTheme.bodyMedium?.color,
+                              ),
+                              label: Text(
+                                _isCancelling
+                                    ? 'جاري إلغاء الاستجابة...'
+                                    : 'إلغاء الاستجابة (في حال تعذر الحضور)',
+                                style: theme.textTheme.labelMedium,
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -517,11 +523,17 @@ class _QrScreenState extends State<QrScreen> {
     ThemeData theme,
     bool isDark,
     BloodRequestModel request,
+    DonationModel donation,
   ) {
-    final successColor = isDark ? AppColors.successContainer : AppColors.success;
-    final successBg = isDark
-        ? AppColors.success.withAlpha(42)
-        : AppColors.successContainer;
+    final isCompleted = donation.countsTowardRequest;
+    final Color accentColor = isCompleted
+        ? (isDark ? AppColors.successContainer : AppColors.success)
+        : theme.colorScheme.primary;
+    final Color accentBg = isCompleted
+        ? (isDark
+            ? AppColors.success.withAlpha(42)
+            : AppColors.successContainer)
+        : theme.colorScheme.primaryContainer.withAlpha(140);
 
     return Card(
       child: Padding(
@@ -532,40 +544,46 @@ class _QrScreenState extends State<QrScreen> {
               width: 68,
               height: 68,
               decoration: BoxDecoration(
-                color: successBg,
+                color: accentBg,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: successColor,
+                  color: accentColor,
                   width: 2,
                 ),
               ),
               child: Icon(
-                Icons.check_circle_outline_rounded,
+                isCompleted
+                    ? Icons.verified_rounded
+                    : Icons.qr_code_2_rounded,
                 size: 38,
-                color: successColor,
+                color: accentColor,
               ),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
-                color: successBg,
+                color: accentBg,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.volunteer_activism_rounded,
+                    isCompleted
+                        ? Icons.check_circle_rounded
+                        : Icons.schedule_rounded,
                     size: 15,
-                    color: successColor,
+                    color: accentColor,
                   ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      'بطل إنقاذ حياة • استجابة فورية',
+                      isCompleted
+                          ? 'تم اعتماد التبرع الفعلي بالمستشفى'
+                          : 'تصريح توجه • بانتظار مسح الكود بالمستشفى',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: successColor,
+                        color: accentColor,
                         fontWeight: FontWeight.w700,
                       ),
                       textAlign: TextAlign.center,
@@ -576,7 +594,9 @@ class _QrScreenState extends State<QrScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'تم تسجيل استجابتك بنجاح! شكراً لإنسانيتك',
+              isCompleted
+                  ? 'شكراً لك! تم تأكيد تبرعك وإنقاذ حياة'
+                  : 'تم حجز موعد تبرعك • أبرز الـ QR عند الوصول',
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -584,7 +604,9 @@ class _QrScreenState extends State<QrScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'أنت الآن في طريقك لإنقاذ حياة مريض بـ${request.hospitalName}. تم حجز أولوية الاستقبال باسمك.',
+              isCompleted
+                  ? 'تم مسح الكود في ${request.hospitalName} وإضافة الكيس إلى رصيد الحالة بنجاح.'
+                  : 'لن يُخصم الكيس من الاحتياج الفعلي لـ${request.hospitalName} إلا بعد مسح رمز الـ QR من طبيب أو مسؤول بنك الدم عند التبرع.',
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),

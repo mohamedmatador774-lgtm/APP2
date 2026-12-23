@@ -22,6 +22,9 @@ class DonationModel {
     required this.createdAt,
   });
 
+  bool get isPending => status == 'pending';
+  bool get isCompleted => status == 'completed';
+  bool get isCancelled => status == 'cancelled';
   bool get countsTowardRequest =>
       status == 'confirmed' || status == 'completed';
 

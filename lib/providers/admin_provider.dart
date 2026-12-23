@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../core/security/password_hasher.dart';
 import '../core/state/view_state.dart';
 import '../data/repositories/blood_request_repository.dart';
 import '../data/repositories/hospital_repository.dart';
@@ -19,6 +20,9 @@ class AdminProvider extends ChangeNotifier {
   List<BloodRequestModel> _pendingRequests = const [];
   List<BloodRequestModel> _activeRequests = const [];
   List<UserModel> _pendingStaff = const [];
+  List<UserModel> _verifiedStaff = const [];
+  List<UserModel> _admins = const [];
+  List<UserModel> _nonAdminUsers = const [];
   List<HospitalModel> _hospitals = const [];
   int _totalDonorsCount = 0;
 
@@ -40,6 +44,9 @@ class AdminProvider extends ChangeNotifier {
   List<BloodRequestModel> get activeRequests =>
       List.unmodifiable(_activeRequests);
   List<UserModel> get pendingStaff => List.unmodifiable(_pendingStaff);
+  List<UserModel> get verifiedStaff => List.unmodifiable(_verifiedStaff);
+  List<UserModel> get admins => List.unmodifiable(_admins);
+  List<UserModel> get nonAdminUsers => List.unmodifiable(_nonAdminUsers);
   List<HospitalModel> get hospitals => List.unmodifiable(_hospitals);
 
   int get totalDonorsCount => _totalDonorsCount;
@@ -82,6 +89,11 @@ class AdminProvider extends ChangeNotifier {
       _pendingStaff = allUsers
           .where((u) => u.staffApprovalStatus == 'pending')
           .toList();
+      _verifiedStaff = allUsers
+          .where((u) => u.staffApprovalStatus == 'approved')
+          .toList();
+      _admins = allUsers.where((u) => u.isAdmin).toList();
+      _nonAdminUsers = allUsers.where((u) => !u.isAdmin).toList();
       _totalDonorsCount = allUsers.where((u) => u.role == 'donor').length;
 
       _status = _hospitals.isEmpty &&
@@ -175,6 +187,19 @@ class AdminProvider extends ChangeNotifier {
           staffApprovalStatus: 'approved',
         ),
       );
+      final now = DateTime.now();
+      await _notificationRepository.createNotification(
+        NotificationModel(
+          id: 'notif_staff_ok_${now.microsecondsSinceEpoch}_${user.id}',
+          userId: user.id,
+          type: 'general',
+          title: 'تم اعتماد حسابك ككادر طبي موثق',
+          body:
+              'تمت مراجعة إثبات الصفة الطبية وتفعيل شارة التوثيق والاعتماد الفوري للبلاغات.',
+          isRead: false,
+          createdAt: now,
+        ),
+      );
       await reload();
       return true;
     } catch (_) {
@@ -184,12 +209,30 @@ class AdminProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> rejectStaff(UserModel user) async {
+  Future<bool> rejectStaff(UserModel user, {String reason = ''}) async {
     try {
+      final cleanReason = reason.trim();
       await _userRepository.updateUser(
         user.copyWith(
           isVerified: false,
           staffApprovalStatus: 'rejected',
+          staffNotes: cleanReason.isNotEmpty
+              ? cleanReason
+              : 'لم يتم قبول مستند الاعتماد الطبي المرفق',
+        ),
+      );
+      final now = DateTime.now();
+      await _notificationRepository.createNotification(
+        NotificationModel(
+          id: 'notif_staff_rej_${now.microsecondsSinceEpoch}_${user.id}',
+          userId: user.id,
+          type: 'general',
+          title: 'تحديث طلب اعتماد الكادر الطبي',
+          body: cleanReason.isNotEmpty
+              ? 'تم رفض طلب الاعتماد الطبي: $cleanReason'
+              : 'لم يتم اعتماد طلب الكادر الطبي؛ يمكنك إعادة رفع صورة واضحة للكارنيه من ملفك الشخصي.',
+          isRead: false,
+          createdAt: now,
         ),
       );
       await reload();
@@ -198,6 +241,110 @@ class AdminProvider extends ChangeNotifier {
       _errorMessage = 'تعذر رفض طلب الكادر الطبي';
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<bool> promoteToAdmin(UserModel user) async {
+    try {
+      await _userRepository.updateUser(
+        user.copyWith(
+          role: 'admin',
+          isAvailable: false,
+          isVerified: true,
+        ),
+      );
+      final now = DateTime.now();
+      await _notificationRepository.createNotification(
+        NotificationModel(
+          id: 'notif_admin_add_${now.microsecondsSinceEpoch}_${user.id}',
+          userId: user.id,
+          type: 'general',
+          title: 'تمت ترقية حسابك إلى مشرف إدارة',
+          body:
+              'تم منحك صلاحيات لوحة تحكم الإدارة المركزية في منظومة نبض الحياة.',
+          isRead: false,
+          createdAt: now,
+        ),
+      );
+      await reload();
+      return true;
+    } catch (_) {
+      _errorMessage = 'تعذر ترقية المستخدم إلى مشرف';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> revokeAdmin(
+    UserModel user, {
+    required String currentAdminId,
+  }) async {
+    if (user.id == currentAdminId) {
+      _errorMessage = 'لا يمكنك سحب صلاحية الإشراف من حسابك الحالي';
+      notifyListeners();
+      return false;
+    }
+    try {
+      await _userRepository.updateUser(
+        user.copyWith(
+          role: 'donor',
+          isAvailable: false,
+        ),
+      );
+      await reload();
+      return true;
+    } catch (_) {
+      _errorMessage = 'تعذر سحب صلاحية المشرف';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<String?> createAdminAccount({
+    required String name,
+    required String phone,
+    required String password,
+    String title = 'مشرف إدارة مركزية',
+  }) async {
+    final trimmedPhone = phone.trim();
+    if (trimmedPhone.isEmpty || !RegExp(r'^01[0-9]{9}$').hasMatch(trimmedPhone)) {
+      return 'رقم الهاتف يجب أن يبدأ بـ 01 ويتكون من 11 رقم';
+    }
+    if (password.length < 6) {
+      return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
+    }
+    try {
+      final existing = await _userRepository.getUserByPhone(trimmedPhone);
+      if (existing != null) {
+        return 'رقم الهاتف مسجل بالفعل؛ يمكنك ترقية الحساب من قائمة المستخدمين';
+      }
+      final salt = PasswordHasher.generateSalt();
+      final hash = PasswordHasher.hash(password, salt);
+      final now = DateTime.now();
+      final adminUser = UserModel(
+        id: 'admin_${now.microsecondsSinceEpoch}',
+        name: name.trim(),
+        phone: trimmedPhone,
+        passwordHash: hash,
+        passwordSalt: salt,
+        role: 'admin',
+        bloodType: 'O+',
+        city: 'مدينة أسوان',
+        area: 'الإدارة المركزية',
+        age: 30,
+        weightKg: 75,
+        isAvailable: false,
+        isVerified: true,
+        staffApprovalStatus: 'approved',
+        staffTitle: title.trim(),
+        staffHospital: 'بنك الدم الإقليمي بأسوان',
+        createdAt: now,
+      );
+      await _userRepository.createUser(adminUser);
+      await reload();
+      return null;
+    } catch (_) {
+      return 'تعذر إنشاء حساب المشرف، حاول مرة أخرى';
     }
   }
 

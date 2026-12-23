@@ -16,13 +16,13 @@ import '../repositories/user_repository.dart';
 class SeedData {
   SeedData._();
 
-  static const String _coordsMigrationKey = 'hospitals_coords_v2';
+  static const String _coordsMigrationKey = 'hospitals_coords_v3';
 
   static const Map<String, ({double lat, double lng, String address})>
       _verifiedHospitalCoords = {
     'hosp_1': (
-      lat: 24.08606,
-      lng: 32.90760,
+      lat: 24.08647,
+      lng: 32.90747,
       address: 'شارع كسر الحجر، طريق المطار، أسوان',
     ),
     'hosp_2': (
@@ -31,23 +31,23 @@ class SeedData {
       address: 'حي الصداقة الجديدة، أسوان',
     ),
     'hosp_3': (
-      lat: 24.08900,
-      lng: 32.89950,
-      address: 'طريق السادات، حي شرق، أسوان',
+      lat: 24.06260,
+      lng: 32.88477,
+      address: 'شارع التأمين الصحي، نجع المحطة، طريق السادات، أسوان',
     ),
     'hosp_4': (
-      lat: 24.48490,
-      lng: 32.94910,
-      address: 'شارع المستشفى، كوم أمبو',
+      lat: 24.48484,
+      lng: 32.94877,
+      address: 'منطقة السبعين، طريق القاهرة - أسوان، كوم أمبو',
     ),
     'hosp_5': (
-      lat: 24.41188,
+      lat: 24.41189,
       lng: 32.92929,
-      address: 'شارع بورسعيد، دراو، أسوان',
+      address: 'الطريق الزراعي الرئيسي، مدينة دراو، أسوان',
     ),
     'hosp_6': (
-      lat: 24.07676,
-      lng: 32.89408,
+      lat: 24.07614,
+      lng: 32.89314,
       address: 'طريق السادات، بجوار المسلة الناقصة، أسوان',
     ),
   };
@@ -96,8 +96,8 @@ class SeedData {
         id: 'hosp_1',
         name: 'مستشفى أسوان الجامعي',
         address: 'شارع كسر الحجر، طريق المطار، أسوان',
-        latitude: 24.08606,
-        longitude: 32.90760,
+        latitude: 24.08647,
+        longitude: 32.90747,
         phone: '0972304500',
         workingHours: 'متاح بنك دم 24 ساعة',
         has24hBank: true,
@@ -147,9 +147,9 @@ class SeedData {
       const HospitalModel(
         id: 'hosp_3',
         name: 'مستشفى التأمين الصحي',
-        address: 'طريق السادات، حي شرق، أسوان',
-        latitude: 24.08900,
-        longitude: 32.89950,
+        address: 'شارع التأمين الصحي، نجع المحطة، طريق السادات، أسوان',
+        latitude: 24.06260,
+        longitude: 32.88477,
         phone: '0972315600',
         workingHours: 'متاح بنك دم 24 ساعة',
         has24hBank: true,
@@ -173,9 +173,9 @@ class SeedData {
       const HospitalModel(
         id: 'hosp_4',
         name: 'مستشفى كوم أمبو المركزي',
-        address: 'شارع المستشفى، كوم أمبو',
-        latitude: 24.48490,
-        longitude: 32.94910,
+        address: 'منطقة السبعين، طريق القاهرة - أسوان، كوم أمبو',
+        latitude: 24.48484,
+        longitude: 32.94877,
         phone: '0973710200',
         workingHours: 'عمل مستمر 24 ساعة',
         has24hBank: true,
@@ -199,8 +199,8 @@ class SeedData {
       const HospitalModel(
         id: 'hosp_5',
         name: 'مستشفى دراو المركزي',
-        address: 'شارع بورسعيد، دراو، أسوان',
-        latitude: 24.41188,
+        address: 'الطريق الزراعي الرئيسي، مدينة دراو، أسوان',
+        latitude: 24.41189,
         longitude: 32.92929,
         phone: '0973510400',
         workingHours: '8:00 ص - 10:00 م',
@@ -226,8 +226,8 @@ class SeedData {
         id: 'hosp_6',
         name: 'بنك دم مستشفى الحميات',
         address: 'طريق السادات، بجوار المسلة الناقصة، أسوان',
-        latitude: 24.07676,
-        longitude: 32.89408,
+        latitude: 24.07614,
+        longitude: 32.89314,
         phone: '0972321100',
         workingHours: 'متاح بنك دم 24 ساعة',
         has24hBank: true,

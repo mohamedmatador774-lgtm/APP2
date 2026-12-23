@@ -13,6 +13,7 @@ import '../features/requests/create_request_screen.dart';
 import '../features/requests/qr_screen.dart';
 import '../features/requests/request_details_screen.dart';
 import '../features/requests/requests_screen.dart';
+import '../features/requests/verify_donation_qr_screen.dart';
 import '../features/search/search_screen.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/bottom_nav_shell.dart';
@@ -25,6 +26,7 @@ const Set<String> _protectedPrefixes = {
   '/notifications',
   '/profile',
   '/requests',
+  '/verify-donation',
 };
 
 /// Creates the application [GoRouter] with auth and admin-only route guards.
@@ -52,6 +54,24 @@ GoRouter createAppRouter({
           return '/home';
         }
         return null;
+      }
+
+      // Admin accounts operate exclusively in their administrative workspace
+      // and never enter donor-only flows.
+      if (isLoggedIn && isAdmin) {
+        const adminAllowedPrefixes = {
+          '/admin',
+          '/map',
+          '/notifications',
+          '/request-details',
+          '/verify-donation',
+        };
+        final isAllowed = adminAllowedPrefixes.any(
+          (prefix) => location == prefix || location.startsWith('$prefix/'),
+        );
+        if (!isAllowed) {
+          return '/admin';
+        }
       }
 
       // Guest users trying to access protected screens go to auth screen.
@@ -176,6 +196,11 @@ GoRouter createAppRouter({
         path: '/admin',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AdminDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/verify-donation',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const VerifyDonationQrScreen(),
       ),
     ],
   );

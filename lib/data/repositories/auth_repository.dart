@@ -19,6 +19,18 @@ abstract class AuthRepository {
     required int age,
     required double weightKg,
     DateTime? lastDonationDate,
+    bool isStaffRequest = false,
+    String staffTitle = '',
+    String staffLicense = '',
+    String staffHospital = '',
+    String staffDocument = '',
+  });
+
+  Future<UserModel?> findUserByPhone(String phone);
+
+  Future<void> resetPassword({
+    required String phone,
+    required String newPassword,
   });
 
   Future<void> logout();

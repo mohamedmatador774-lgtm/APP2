@@ -25,7 +25,7 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  static const LatLng _aswanCenter = LatLng(24.08606, 32.90760);
+  static const LatLng _aswanCenter = LatLng(24.08647, 32.90747);
   static const LatLng _userDemoLocation = LatLng(24.08500, 32.89850);
 
   final MapController _mapController = MapController();
@@ -39,9 +39,11 @@ class _MapScreenState extends State<MapScreen> {
 
   static const List<String> _filters = [
     'الكل',
-    'O- (حرجة)',
-    'B-',
-    'A+',
+    'بها استغاثات الآن',
+    'مطلوب O-',
+    'مطلوب A+',
+    'مطلوب B-',
+    'مطلوب AB+',
     'بنك دم 24 ساعة',
   ];
 
@@ -64,12 +66,16 @@ class _MapScreenState extends State<MapScreen> {
     List<BloodRequestModel> activeForHospital,
   ) {
     if (activeForHospital.isNotEmpty) {
-      return activeForHospital.first.bloodType;
+      final firstType = activeForHospital.first.bloodType;
+      if (activeForHospital.length > 1) {
+        return 'مطلوب $firstType (+${activeForHospital.length - 1})';
+      }
+      return 'مطلوب $firstType';
     }
-    if (hospital.urgentBloodTypes.isNotEmpty) {
-      return hospital.urgentBloodTypes.first;
+    if (hospital.stockPercent <= 30) {
+      return 'مخزون حرج';
     }
-    return hospital.has24hBank ? '24س' : 'بنك دم';
+    return hospital.has24hBank ? 'بنك دم متاح' : 'مستشفى متاح';
   }
 
   void _moveMapTo(LatLng target, double zoom) {
@@ -129,11 +135,16 @@ class _MapScreenState extends State<MapScreen> {
 
       final hospRequests = _activeRequestsForHospital(hospital, activeRequests);
       if (_selectedFilter == 'الكل') return true;
+      if (_selectedFilter == 'بها استغاثات الآن') {
+        return hospRequests.isNotEmpty;
+      }
       if (_selectedFilter == 'بنك دم 24 ساعة') return hospital.has24hBank;
 
-      final targetBlood = _selectedFilter.replaceAll(' (حرجة)', '').trim();
-      return hospRequests.any((r) => r.bloodType == targetBlood) ||
-          hospital.urgentBloodTypes.contains(targetBlood);
+      final targetBlood = _selectedFilter
+          .replaceAll('مطلوب ', '')
+          .replaceAll(' (حرجة)', '')
+          .trim();
+      return hospRequests.any((r) => r.bloodType == targetBlood);
     }).toList();
 
     final activeSelection = _selectedHospital != null &&
@@ -288,14 +299,22 @@ class _MapScreenState extends State<MapScreen> {
                                     hospital,
                                     hospRequests,
                                   );
+                                  final hasUrgentNeed = hospRequests.isNotEmpty;
+                                  final badgeColor = hasUrgentNeed
+                                      ? (isSelected
+                                          ? AppColors.primary
+                                          : AppColors.primaryDark)
+                                      : (hospital.stockPercent <= 30
+                                          ? AppColors.warning
+                                          : AppColors.success);
                                   return Marker(
                                     point: LatLng(
                                       hospital.latitude,
                                       hospital.longitude,
                                     ),
-                                    width: 140,
-                                    height: 86,
-                                    alignment: Alignment.topCenter,
+                                    width: 172,
+                                    height: 112,
+                                    alignment: Alignment.center,
                                     child: GestureDetector(
                                       onTap: () {
                                         setState(() {
@@ -306,89 +325,140 @@ class _MapScreenState extends State<MapScreen> {
                                             hospital.latitude,
                                             hospital.longitude,
                                           ),
-                                          14.0,
+                                          14.5,
                                         );
                                       },
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: isSelected
-                                                  ? AppColors.primary
-                                                  : AppColors.primaryDark,
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              border: Border.all(
-                                                color: Colors.white,
-                                                width: 1.8,
-                                              ),
-                                              boxShadow: const [
-                                                BoxShadow(
-                                                  color: Colors.black38,
-                                                  blurRadius: 5,
-                                                  offset: Offset(0, 2),
-                                                ),
-                                              ],
-                                            ),
-                                            child: Directionality(
-                                              textDirection: TextDirection.ltr,
-                                              child: Text(
-                                                badgeLabel,
-                                                style: const TextStyle(
+                                      child: SizedBox(
+                                        width: 172,
+                                        height: 112,
+                                        child: Stack(
+                                          alignment: Alignment.center,
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            // Exact coordinate anchor dot locked on (lat, lng)
+                                            Container(
+                                              width: isSelected ? 10 : 8,
+                                              height: isSelected ? 10 : 8,
+                                              decoration: BoxDecoration(
+                                                color: badgeColor,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
                                                   color: Colors.white,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 11,
+                                                  width: 1.5,
+                                                ),
+                                                boxShadow: const [
+                                                  BoxShadow(
+                                                    color: Colors.black26,
+                                                    blurRadius: 3,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            // Pin + badge positioned strictly above the exact coordinate point
+                                            Positioned(
+                                              bottom: 56,
+                                              left: 0,
+                                              right: 0,
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: badgeColor,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              12),
+                                                      border: Border.all(
+                                                        color: Colors.white,
+                                                        width: 1.8,
+                                                      ),
+                                                      boxShadow: const [
+                                                        BoxShadow(
+                                                          color: Colors.black38,
+                                                          blurRadius: 5,
+                                                          offset: Offset(0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    child: Text(
+                                                      badgeLabel,
+                                                      maxLines: 1,
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: 10.5,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Transform.translate(
+                                                    offset: const Offset(0, 4),
+                                                    child: Icon(
+                                                      Icons.location_on_rounded,
+                                                      color: badgeColor,
+                                                      size:
+                                                          isSelected ? 34 : 28,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            // Hospital label positioned strictly below the anchor dot
+                                            Positioned(
+                                              top: 61,
+                                              left: 4,
+                                              right: 4,
+                                              child: Center(
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 1.5,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: (isDark
+                                                            ? AppColors
+                                                                .darkSurface
+                                                            : AppColors.surface)
+                                                        .withAlpha(240),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            6),
+                                                    border: Border.all(
+                                                      color: isDark
+                                                          ? AppColors.darkBorder
+                                                          : AppColors.border,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    hospital.name
+                                                        .split(' ')
+                                                        .take(3)
+                                                        .join(' '),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 9.5,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: isDark
+                                                          ? AppColors
+                                                              .darkTextPrimary
+                                                          : AppColors
+                                                              .textPrimary,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                          Icon(
-                                            Icons.location_on_rounded,
-                                            color: isSelected
-                                                ? AppColors.primary
-                                                : AppColors.primaryDark,
-                                            size: isSelected ? 34 : 28,
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 1.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: (isDark
-                                                      ? AppColors.darkSurface
-                                                      : AppColors.surface)
-                                                  .withAlpha(235),
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                              border: Border.all(
-                                                color: isDark
-                                                    ? AppColors.darkBorder
-                                                    : AppColors.border,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              hospital.name
-                                                  .split(' ')
-                                                  .take(3)
-                                                  .join(' '),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.bold,
-                                                color: isDark
-                                                    ? AppColors.darkTextPrimary
-                                                    : AppColors.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   );
@@ -556,6 +626,7 @@ class _MapScreenState extends State<MapScreen> {
                             child: _HospitalBottomSheet(
                               hospital: activeSelection,
                               activeRequest: primarySelectedRequest,
+                              hospitalRequests: selectedRequests,
                               onShowDirections: () {
                                 setState(() => _showInAppRoute = true);
                                 ExternalActionsService.openDirections(
@@ -632,11 +703,13 @@ class _MapControlButton extends StatelessWidget {
 class _HospitalBottomSheet extends StatelessWidget {
   final HospitalModel hospital;
   final BloodRequestModel? activeRequest;
+  final List<BloodRequestModel> hospitalRequests;
   final VoidCallback onShowDirections;
 
   const _HospitalBottomSheet({
     required this.hospital,
     required this.activeRequest,
+    required this.hospitalRequests,
     required this.onShowDirections,
   });
 
@@ -647,7 +720,9 @@ class _HospitalBottomSheet extends StatelessWidget {
     final req = activeRequest;
 
     final badgeText = req != null
-        ? 'بحاجة ماسة لفصيلة ${req.bloodType} (${req.unitsRequired} أكياس دم)'
+        ? (hospitalRequests.length > 1
+            ? '${hospitalRequests.length} استغاثات نشطة (أهمها ${req.bloodType})'
+            : 'بحاجة ماسة لفصيلة ${req.bloodType} (${req.unitsRequired} أكياس دم)')
         : 'مخزون البنك: ${hospital.stockStatus} (${hospital.stockPercent}%)';
 
     return Container(
@@ -806,6 +881,46 @@ class _HospitalBottomSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
+          if (hospitalRequests.length > 1) ...[
+            SizedBox(
+              height: 30,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: hospitalRequests.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (context, idx) {
+                  final r = hospitalRequests[idx];
+                  return InkWell(
+                    onTap: () => context.push('/request-details/${r.id}'),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer
+                            .withAlpha(150),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: theme.colorScheme.primary.withAlpha(90),
+                        ),
+                      ),
+                      child: Text(
+                        'مطلوب ${r.bloodType} (${r.unitsRequired} كيس)',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(

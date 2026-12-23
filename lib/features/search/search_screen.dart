@@ -3,10 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/state/view_state.dart';
+import '../../models/blood_request_model.dart';
+import '../../models/hospital_model.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/donors_search_provider.dart';
+import '../../providers/hospitals_provider.dart';
 import '../../providers/notifications_provider.dart';
+import '../../providers/requests_provider.dart';
 import '../../widgets/empty_view.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_view.dart';
@@ -138,9 +142,23 @@ class _SearchScreenState extends State<SearchScreen> {
     final theme = Theme.of(context);
     final authProvider = context.read<AuthProvider?>();
     final notificationsProvider = context.read<NotificationsProvider?>();
+    final hospitalsProvider = context.read<HospitalsProvider?>();
+    final requestsProvider = context.read<RequestsProvider?>();
 
     if (authProvider == null || !authProvider.isLoggedIn) {
       context.push('/login-register?tab=login');
+      return;
+    }
+
+    if (authProvider.currentUser!.id == donor.id) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('لا يمكنك إرسال طلب تبرع إلى حسابك الشخصي'),
+          ),
+        );
       return;
     }
 
@@ -156,46 +174,139 @@ class _SearchScreenState extends State<SearchScreen> {
       return;
     }
 
+    final hospitals = hospitalsProvider?.hospitals ?? const <HospitalModel>[];
+    HospitalModel? selectedHospital =
+        hospitals.isNotEmpty ? hospitals.first : null;
+    final noteController = TextEditingController();
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: Text(
-          'تأكيد طلب التبرع',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
-        ),
-        content: Text(
-          'هل تريد إرسال طلب تبرع بفصيلة ${_ltr(donor.bloodType)} '
-          'إلى المتبرع ${donor.abbreviatedName}؟',
-          style: theme.textTheme.bodyMedium,
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(110, 42),
+          title: Text(
+            'إرسال طلب تبرع مباشر',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
             ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('تأكيد الطلب'),
           ),
-        ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'سيتم توجيه المتبرع ${donor.abbreviatedName} (${_ltr(donor.bloodType)}) '
+                  'للمستشفى المحدد مع إمكانية القبول وإصدار تصريح QR مباشرة.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (hospitals.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    'المستشفى / بنك الدم:',
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<HospitalModel>(
+                    initialValue: selectedHospital,
+                    isExpanded: true,
+                    items: hospitals
+                        .map(
+                          (h) => DropdownMenuItem<HospitalModel>(
+                            value: h,
+                            child: Text(
+                              h.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setDialogState(() => selectedHospital = val);
+                      }
+                    },
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: noteController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'ملاحظة للمتبرع (اختياري)',
+                    hintText: 'مثال: قسم الطوارئ - الدور الأول',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('إلغاء'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(120, 42),
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('إرسال الطلب'),
+            ),
+          ],
+        ),
       ),
     );
 
+    final noteText = noteController.text.trim();
+    noteController.dispose();
+
     if (confirmed != true || !mounted) return;
 
-    final sent = await notificationsProvider?.sendDirectDonationRequest(
+    final requester = authProvider.currentUser!;
+    final now = DateTime.now();
+    final hospital = selectedHospital;
+    final hospitalName = hospital?.name ?? 'مستشفى أسوان الجامعي';
+    final requestId = 'req_direct_${now.microsecondsSinceEpoch}';
+
+    bool sent = false;
+    final directRequest = BloodRequestModel(
+      id: requestId,
+      hospitalId: hospital?.id ?? 'hosp_1',
+      hospitalName: hospitalName,
+      bloodType: donor.bloodType,
+      unitsRequired: 1,
+      urgency: 'urgent',
+      contactName: requester.name,
+      contactPhone: requester.phone,
+      notes: noteText.isNotEmpty
+          ? noteText
+          : 'طلب تبرع مباشر موجّه من ${requester.name}',
+      createdBy: requester.id,
+      status: 'active',
+      createdAt: now,
+      expiresAt: now.add(const Duration(hours: 6)),
+      locationAddress: hospital?.address ?? 'أسوان',
+      department: 'طلب تبرع مباشر',
+      doctorName: requester.name,
+      patientRoom: 'التنسيق المباشر مع المرافق',
+      distanceKm: hospital?.distanceKm ?? 2.4,
+    );
+
+    final createdRequest =
+        await requestsProvider?.createRequest(directRequest) ?? false;
+
+    sent = await notificationsProvider?.sendDirectDonationRequest(
           targetDonorId: donor.id,
           bloodType: donor.bloodType,
-          requesterName: authProvider.currentUser!.name,
+          requesterName: requester.name,
+          requesterPhone: requester.phone,
+          hospitalName: hospitalName,
+          distanceText: hospital != null ? '${hospital.distanceKm} كم' : null,
+          relatedRequestId: createdRequest ? requestId : null,
+          note: noteText,
         ) ??
         false;
 
@@ -215,7 +326,7 @@ class _SearchScreenState extends State<SearchScreen> {
               sent ? theme.colorScheme.primary : theme.colorScheme.error,
           content: Text(
             sent
-                ? 'تم إرسال طلب التبرع إلى المتبرع ${donor.abbreviatedName}'
+                ? 'تم إرسال طلب التبرع إلى ${donor.abbreviatedName} في $hospitalName'
                 : 'تعذر إرسال طلب التبرع، حاول مرة أخرى',
           ),
         ),

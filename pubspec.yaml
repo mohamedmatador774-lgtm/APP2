@@ -27,6 +27,9 @@ dependencies:
   path_provider: ^2.1.5
   share_plus: ^10.1.4
   pdf: ^3.11.3
+  http: ^1.2.2
+  image_picker: ^1.1.2
+  mobile_scanner: ^6.0.2
 
 dev_dependencies:
   flutter_test:
@@ -38,7 +41,7 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/images/app_icon.png"
-  adaptive_icon_background: "#D32F2F"
+  adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: "assets/images/app_icon_foreground.png"
 
 flutter:

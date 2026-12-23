@@ -68,6 +68,11 @@ class LocalAuthRepository implements AuthRepository {
     required int age,
     required double weightKg,
     DateTime? lastDonationDate,
+    bool isStaffRequest = false,
+    String staffTitle = '',
+    String staffLicense = '',
+    String staffHospital = '',
+    String staffDocument = '',
   }) async {
     final trimmedPhone = phone.trim();
     final existing = await _users.getUserByPhone(trimmedPhone);
@@ -102,13 +107,51 @@ class LocalAuthRepository implements AuthRepository {
       lastDonationDate: lastDonationDate,
       isAvailable: true,
       isVerified: false,
-      staffApprovalStatus: 'none',
+      staffApprovalStatus: isStaffRequest ? 'pending' : 'none',
+      staffTitle: isStaffRequest ? staffTitle.trim() : '',
+      staffLicense: isStaffRequest ? staffLicense.trim() : '',
+      staffHospital: isStaffRequest ? staffHospital.trim() : '',
+      staffNotes: isStaffRequest
+          ? 'طلب اعتماد كادر طبي مرفق بصورة كارنيه النقابة/التكليف'
+          : '',
+      staffDocument: isStaffRequest ? staffDocument : '',
       createdAt: now,
     );
 
     await _users.createUser(newUser);
     await _settings.setCurrentUserId(newUser.id);
     return newUser;
+  }
+
+  @override
+  Future<UserModel?> findUserByPhone(String phone) async {
+    return _users.getUserByPhone(phone.trim());
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String phone,
+    required String newPassword,
+  }) async {
+    final trimmedPhone = phone.trim();
+    final user = await _users.getUserByPhone(trimmedPhone);
+    if (user == null) {
+      throw const AuthException('رقم الهاتف غير مسجل في النظام');
+    }
+    if (newPassword.length < 6) {
+      throw const AuthException(
+        'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
+      );
+    }
+
+    final salt = PasswordHasher.generateSalt();
+    final hash = PasswordHasher.hash(newPassword, salt);
+    await _users.updateUser(
+      user.copyWith(
+        passwordSalt: salt,
+        passwordHash: hash,
+      ),
+    );
   }
 
   @override

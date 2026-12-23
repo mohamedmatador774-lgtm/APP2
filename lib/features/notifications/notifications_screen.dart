@@ -6,10 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/state/view_state.dart';
+import '../../models/blood_request_model.dart';
 import '../../models/notification_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notifications_provider.dart';
 import '../../providers/requests_provider.dart';
+import '../../services/external_actions_service.dart';
 import '../../widgets/empty_view.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_view.dart';
@@ -127,6 +129,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (userId != null) {
         context.read<NotificationsProvider?>()?.loadForUser(userId);
       }
+      context.read<RequestsProvider?>()?.reload();
     });
   }
 
@@ -182,10 +185,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await context.read<NotificationsProvider?>()?.markAsRead(item.id);
     if (!mounted) return;
 
-    if (item.type == 'criticalRequest' &&
-        item.relatedRequestId != null &&
-        item.relatedRequestId!.isNotEmpty) {
+    if (item.relatedRequestId != null && item.relatedRequestId!.isNotEmpty) {
       context.push('/request-details/${item.relatedRequestId}');
+    } else if (item.type == 'criticalRequest') {
+      context.go('/requests');
     } else if (item.type == 'thanks') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -206,6 +209,40 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } else if (item.type == 'fieldCampaign') {
       context.go('/map');
     }
+  }
+
+  Future<void> _declineDirectRequest(
+    NotificationModel item,
+    BloodRequestModel? relatedRequest,
+  ) async {
+    final notificationsProvider = context.read<NotificationsProvider?>();
+    final currentUser = context.read<AuthProvider?>()?.currentUser;
+    if (notificationsProvider == null || currentUser == null) return;
+
+    await notificationsProvider.markAsRead(item.id);
+
+    if (relatedRequest != null &&
+        relatedRequest.createdBy.isNotEmpty &&
+        relatedRequest.createdBy != currentUser.id) {
+      await notificationsProvider.sendCustomNotification(
+        userId: relatedRequest.createdBy,
+        type: 'general',
+        title: 'تحديث بخصوص طلب التبرع (${relatedRequest.bloodType})',
+        body:
+            'اعتذر المتبرع ${currentUser.abbreviatedName} عن التمكن من الحضور حالياً إلى ${relatedRequest.hospitalName}. يمكنك اختيار متبرع آخر من شاشة البحث.',
+        hospitalName: relatedRequest.hospitalName,
+      );
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('تم إرسال اعتذارك للمُرسِل وتحديث الإشعار'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   Future<void> _confirmDelete(NotificationModel item) async {
@@ -300,10 +337,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     switch (item.type) {
       case 'criticalRequest':
         return item.relatedRequestId != null
-            ? 'عرض الحالة والتبرع'
-            : 'تحديد كمقروء';
+            ? 'قبول / عرض الحالة والتبرع'
+            : 'عرض الطلبات المتاحة';
       case 'thanks':
-        return 'عرض شهادة الشكر';
+        return item.relatedRequestId != null
+            ? 'عرض تفاصيل الحالة'
+            : 'عرض شهادة الشكر';
       case 'medicalUpdate':
         return 'حجز موعد فحص دوري';
       case 'fieldCampaign':
@@ -330,7 +369,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الإشعارات والتنبيهات'),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('الإشعارات والتنبيهات'),
+        ),
         actions: [
           IconButton(
             onPressed: () {
@@ -516,13 +558,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               itemCount: filteredList.length,
                               itemBuilder: (context, index) {
                                 final item = filteredList[index];
+                                final relatedReq = item.relatedRequestId != null
+                                    ? requestsProvider?.getById(
+                                        item.relatedRequestId!,
+                                      )
+                                    : null;
                                 return _NotificationCard(
                                   item: item,
+                                  relatedRequest: relatedReq,
                                   cardColor: _cardColor(isDark, item.type),
                                   icon: _iconFor(item.type),
                                   iconColor: _iconColor(item.type),
                                   actionLabel: _actionLabel(item),
                                   onTap: () => _openNotification(item),
+                                  onCall: relatedReq != null &&
+                                          relatedReq.contactPhone.isNotEmpty
+                                      ? () => ExternalActionsService.dialPhone(
+                                            context,
+                                            relatedReq.contactPhone,
+                                          )
+                                      : null,
+                                  onDecline: item.type == 'criticalRequest' &&
+                                          relatedReq != null
+                                      ? () => _declineDirectRequest(
+                                            item,
+                                            relatedReq,
+                                          )
+                                      : null,
                                   onDelete: () => _confirmDelete(item),
                                 );
                               },
@@ -562,20 +624,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
 class _NotificationCard extends StatelessWidget {
   final NotificationModel item;
+  final BloodRequestModel? relatedRequest;
   final Color cardColor;
   final IconData icon;
   final Color iconColor;
   final String actionLabel;
   final VoidCallback onTap;
+  final VoidCallback? onCall;
+  final VoidCallback? onDecline;
   final VoidCallback onDelete;
 
   const _NotificationCard({
     required this.item,
+    this.relatedRequest,
     required this.cardColor,
     required this.icon,
     required this.iconColor,
     required this.actionLabel,
     required this.onTap,
+    this.onCall,
+    this.onDecline,
     required this.onDelete,
   });
 
@@ -679,17 +747,49 @@ class _NotificationCard extends StatelessWidget {
                     fontSize: 11,
                   ),
                 ),
-                TextButton(
-                  onPressed: onTap,
-                  child: Text(
-                    actionLabel,
-                    style: TextStyle(
-                      color: iconColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      fontFamily: 'Cairo',
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (onCall != null)
+                      IconButton(
+                        tooltip: 'اتصال بطالب الدم',
+                        onPressed: onCall,
+                        icon: Icon(
+                          Icons.call_rounded,
+                          size: 18,
+                          color: iconColor,
+                        ),
+                      ),
+                    if (onDecline != null)
+                      TextButton(
+                        onPressed: onDecline,
+                        child: Text(
+                          'اعتذار',
+                          style: TextStyle(
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
+                    TextButton(
+                      onPressed: onTap,
+                      child: Text(
+                        actionLabel,
+                        style: TextStyle(
+                          color: iconColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

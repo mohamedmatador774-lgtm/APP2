@@ -20,6 +20,7 @@ class UserModel {
   final String staffLicense;
   final String staffHospital;
   final String staffNotes;
+  final String staffDocument;
   final double distanceKm;
   final List<String> chronicDiseases;
   final DateTime createdAt;
@@ -45,6 +46,7 @@ class UserModel {
     this.staffLicense = '',
     this.staffHospital = '',
     this.staffNotes = '',
+    this.staffDocument = '',
     this.distanceKm = 2.0,
     this.chronicDiseases = const ['لا يوجد'],
     required this.createdAt,
@@ -52,6 +54,10 @@ class UserModel {
 
   bool get isAdmin => role == 'admin';
   bool get isDonor => role == 'donor';
+  bool get isVerifiedStaff => staffApprovalStatus == 'approved';
+  bool get isPendingStaff => staffApprovalStatus == 'pending';
+  bool get isRejectedStaff => staffApprovalStatus == 'rejected';
+  bool get hasStaffApplication => staffApprovalStatus != 'none';
   double get weight => weightKg;
 
   /// Eligibility rule: 18..60 years, >= 50kg, and >= 90 days since last donation.
@@ -94,6 +100,7 @@ class UserModel {
     String? staffLicense,
     String? staffHospital,
     String? staffNotes,
+    String? staffDocument,
     double? distanceKm,
     List<String>? chronicDiseases,
     DateTime? createdAt,
@@ -121,6 +128,7 @@ class UserModel {
       staffLicense: staffLicense ?? this.staffLicense,
       staffHospital: staffHospital ?? this.staffHospital,
       staffNotes: staffNotes ?? this.staffNotes,
+      staffDocument: staffDocument ?? this.staffDocument,
       distanceKm: distanceKm ?? this.distanceKm,
       chronicDiseases: chronicDiseases ?? this.chronicDiseases,
       createdAt: createdAt ?? this.createdAt,
@@ -149,6 +157,7 @@ class UserModel {
       'staffLicense': staffLicense,
       'staffHospital': staffHospital,
       'staffNotes': staffNotes,
+      'staffDocument': staffDocument,
       'distanceKm': distanceKm,
       'chronicDiseases': chronicDiseases,
       'createdAt': createdAt.toIso8601String(),
@@ -182,6 +191,7 @@ class UserModel {
       staffLicense: map['staffLicense'] as String? ?? '',
       staffHospital: map['staffHospital'] as String? ?? '',
       staffNotes: map['staffNotes'] as String? ?? '',
+      staffDocument: map['staffDocument'] as String? ?? '',
       distanceKm: (map['distanceKm'] as num?)?.toDouble() ?? 2.0,
       chronicDiseases: diseasesRaw != null
           ? diseasesRaw.map((e) => e.toString()).toList()

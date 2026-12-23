@@ -388,6 +388,46 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
               const SizedBox(height: 16),
+              if (currentUser?.isVerifiedStaff == true) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: AppColors.successContainer,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.success.withAlpha(110)),
+                  ),
+                  child: ListTile(
+                    onTap: () => context.push('/verify-donation'),
+                    leading: const CircleAvatar(
+                      backgroundColor: AppColors.success,
+                      child: Icon(
+                        Icons.qr_code_scanner_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                    title: const Text(
+                      'بوابة الطبيب الموثق: مسح كود متبرع (QR)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: AppColors.onSuccessContainer,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'اعتماد التبرعات الفعلية في ${currentUser!.staffHospital.isNotEmpty ? currentUser.staffHospital : 'المستشفى'}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.onSuccessContainer,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 16,
+                      color: AppColors.success,
+                    ),
+                  ),
+                ),
+              ],
               _buildHeroBanner(theme),
               const SizedBox(height: 22),
               _buildStatsSection(
